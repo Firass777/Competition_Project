@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Snake - Challenge N2I</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Background Elements -->
+    <div class="bg-grid"></div>
+    <div class="particles" id="particles"></div>
+    
+    <!-- Floating Progress Bar -->
+    <div class="floating-progress" id="floatingProgress">
+        <div class="progress-header">
+            <div class="progress-title">Progression</div>
+            <button class="progress-toggle" id="progressToggle">−</button>
+        </div>
+        <div class="progress-content">
+            <div class="progress-circle-container">
+                <div class="progress-circle">
+                    <svg class="progress-ring" width="100" height="100">
+                        <circle class="progress-ring-circle" stroke="#7c3aed" stroke-width="6" fill="transparent" r="44" cx="50" cy="50"/>
+                    </svg>
+                    <div class="progress-count" id="progressCount">0/10</div>
+                </div>
+                <div class="progress-percent" id="progressPercent">0%</div>
+            </div>
+            <div class="progress-keys">
+                <div class="keys-list" id="keysList"></div>
+            </div>
+            <div class="progress-hint">
+                <i class="fas fa-lightbulb"></i>
+                <span>Explorez chaque section pour trouver les clés cachées</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Header -->
+    <header class="topbar">
+        <div class="logo-container">
+            <div class="logo" id="logo">
+                <span class="logo-text">N2I</span>
+                <span class="logo-subtitle">Challenge</span>
+            </div>
+            <div class="title">Secret Snake — Trouvez les 10 clés cachées !</div>
+        </div>
+        
+        <div class="header-controls">
+            <div class="key-hint" id="keyHint">
+                <span class="key-label">Clés:</span>
+                <span class="key-display" id="foundKeysCount">0/10</span>
+            </div>
+            <button class="hint-btn" id="hintBtn" aria-label="Obtenir un indice">
+                <i class="fas fa-question"></i>
+            </button>
+            <!-- Dump Key Button -->
+            <button class="dump-key-btn" id="dumpKeyBtn">
+                <i class="fas fa-play-circle"></i>
+                <span>Commencer le Jeu</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+        <div id="heroSection" class="hidden">
+            <section class="hero">
+                <div class="hero-content">
+                    <h1 class="hero-title">
+                        <span class="title-gradient">Secret Snake Challenge</span>
+                        <span class="title-sub">Un défi interactif proposé par N2I</span>
+                    </h1>
+                    <p class="hero-description">
+                        Bienvenue dans le défi Secret Snake, une expérience interactive créée pour tester vos compétences en résolution d'énigmes. 
+                        Le jeu classique Snake est caché derrière une série de défis que vous devez surmonter. 
+                        <strong>Explorez chaque section</strong> pour découvrir les 10 clés secrètes nécessaires pour débloquer le jeu.
+                    </p>
+                    
+                    <div class="hero-stats">
+                        <div class="stat-card stat-fixed">
+                            <div class="stat-icon">
+                                <i class="fas fa-key"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-value" id="foundKeysStat">0</div>
+                                <div class="stat-label">Clés Trouvées</div>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-fixed">
+                            <div class="stat-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-value" id="timeSpent">00:00</div>
+                                <div class="stat-label">Temps écoulé</div>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-fixed">
+                            <div class="stat-icon">
+                                <i class="fas fa-puzzle-piece"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-value">10</div>
+                                <div class="stat-label">Défis Totaux</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Code Entry Section - Always Visible -->
+                    <div class="code-entry-section">
+                        <div class="code-entry-header">
+                            <i class="fas fa-keyboard"></i>
+                            <h3>Entrer le Code Secret</h3>
+                        </div>
+                        <p class="code-entry-description">
+                            Si vous connaissez déjà la séquence secrète, vous pouvez l'entrer directement ici :
+                        </p>
+                        <div class="manual-code-input">
+                            <div class="manual-sequence" id="manualSequence">
+                                <div class="manual-slot" data-index="0">?</div>
+                                <div class="manual-slot" data-index="1">?</div>
+                                <div class="manual-slot" data-index="2">?</div>
+                                <div class="manual-slot" data-index="3">?</div>
+                                <div class="manual-slot" data-index="4">?</div>
+                                <div class="manual-slot" data-index="5">?</div>
+                                <div class="manual-slot" data-index="6">?</div>
+                                <div class="manual-slot" data-index="7">?</div>
+                                <div class="manual-slot" data-index="8">?</div>
+                                <div class="manual-slot" data-index="9">?</div>
+                            </div>
+                            <div class="manual-input-hint">
+                                Utilisez les touches fléchées, chiffres et lettres sur votre clavier
+                            </div>
+                            <button class="primary-btn manual-unlock-btn" id="manualUnlockBtn">
+                                <i class="fas fa-unlock"></i>
+                                <span>Débloquer le Jeu</span>
+                            </button>
+                            <div class="manual-code-reset" id="manualCodeReset">
+                                <i class="fas fa-undo"></i> Réinitialiser
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="actions">
+                        <div class="code-progress-full">
+                            <div class="progress-header">
+                                <h3><i class="fas fa-key"></i> Progression de la Quête</h3>
+                                <div class="progress-stats" id="progressStats">0 clés trouvées sur 10</div>
+                            </div>
+                            <div class="progress-bar-full">
+                                <div class="progress-fill-full" id="progressFillFull"></div>
+                            </div>
+                            <div class="keys-container" id="keysContainer"></div>
+                        </div>
+                        
+                        <div class="unlock-section hidden" id="unlockSection">
+                            <div class="unlock-header">
+                                <i class="fas fa-trophy"></i>
+                                <h3>Félicitations ! Toutes les clés sont trouvées</h3>
+                            </div>
+                            <p class="unlock-message">Bravo explorateur ! Maintenant, entrez la séquence secrète dans le bon ordre pour débloquer le jeu :</p>
+                            <div class="code-input-section">
+                                <div class="code-sequence" id="codeSequence">
+                                    <div class="code-slot" data-index="0">?</div>
+                                    <div class="code-slot" data-index="1">?</div>
+                                    <div class="code-slot" data-index="2">?</div>
+                                    <div class="code-slot" data-index="3">?</div>
+                                    <div class="code-slot" data-index="4">?</div>
+                                    <div class="code-slot" data-index="5">?</div>
+                                    <div class="code-slot" data-index="6">?</div>
+                                    <div class="code-slot" data-index="7">?</div>
+                                    <div class="code-slot" data-index="8">?</div>
+                                    <div class="code-slot" data-index="9">?</div>
+                                </div>
+                                <div class="input-hint">Utilisez les touches fléchées, chiffres et lettres sur votre clavier</div>
+                                <button class="primary-btn unlock-btn" id="unlockBtn">
+                                    <i class="fas fa-unlock"></i>
+                                    <span>Débloquer le Jeu Secret</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="hero-visual">
+                    <div class="snake-preview">
+                        <div class="snake-cell head"></div>
+                        <div class="snake-cell"></div>
+                        <div class="snake-cell"></div>
+                        <div class="snake-cell"></div>
+                        <div class="food-cell"></div>
+                        <div class="preview-label">Jeu Secret Snake</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <!-- Instructions Section -->
+        <section class="instructions">
+            <h2><i class="fas fa-info-circle"></i> Comment Jouer</h2>
+            <div class="instructions-grid">
+                <div class="instruction-card">
+                    <div class="instruction-icon">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <h3>Trouvez les Clés</h3>
+                    <p>Explorez chaque section de la page. Les 10 clés sont cachées dans des endroits inattendus.</p>
+                </div>
+                <div class="instruction-card">
+                    <div class="instruction-icon">
+                        <i class="fas fa-puzzle-piece"></i>
+                    </div>
+                    <h3>Résolvez les Énigmes</h3>
+                    <p>Certaines clés nécessitent de résoudre de petits défis ou énigmes interactives.</p>
+                </div>
+                <div class="instruction-card">
+                    <div class="instruction-icon">
+                        <i class="fas fa-keyboard"></i>
+                    </div>
+                    <h3>Entrez le Code</h3>
+                    <p>Une fois toutes les clés trouvées, entrez-les dans le bon ordre pour débloquer le jeu.</p>
+                </div>
+                <div class="instruction-card">
+                    <div class="instruction-icon">
+                        <i class="fas fa-gamepad"></i>
+                    </div>
+                    <h3>Jouez au Snake</h3>
+                    <p>Profitez du jeu Snake avec des graphismes modernes et des fonctionnalités exclusives.</p>
+                </div>
+            </div>
+            
+            <div class="instructions-text">
+                <h3>Détails du Jeu</h3>
+                <ul class="instruction-list">
+                    <li><i class="fas fa-key"></i> Le jeu est caché — trouvez les <span class="highlight-text">10 clés secrètes</span> pour le débloquer</li>
+                    <li><i class="fas fa-gamepad"></i> Utilisez les flèches ou ZQSD pour déplacer le serpent</li>
+                    <li><i class="fas fa-trophy"></i> Mangez la nourriture rouge pour grandir et augmenter votre score</li>
+                    <li><i class="fas fa-star"></i> Évitez les murs et ne vous mordez pas la queue !</li>
+                    <li><i class="fas fa-history"></i> Le jeu Snake original a été créé en 1976</li>
+                </ul>
+            </div>
+        </section>
+        
+        <!-- Mini-Game Section for Key 6 -->
+        <section class="mini-game-section">
+            <h2><i class="fas fa-gamepad"></i> Mini-Jeu: Mémoire des Symboles</h2>
+            <p class="section-description">Mémorisez la séquence de symboles qui va s'afficher, puis reproduisez-la dans le bon ordre. Réussissez pour obtenir une clé secrète !</p>
+            
+            <div class="mini-game-container">
+                <div class="game-info">
+                    <div class="game-stats">
+                        <div class="stat">
+                            <div class="stat-label">Niveau</div>
+                            <div class="stat-value" id="gameLevel">1</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Tentatives</div>
+                            <div class="stat-value" id="gameAttempts">0</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Score</div>
+                            <div class="stat-value" id="gameScore">0</div>
+                        </div>
+                    </div>
+                    
+                    <div class="game-controls">
+                        <button class="game-btn" id="startGameBtn">
+                            <i class="fas fa-play"></i>
+                            <span>Démarrer le Mini-Jeu</span>
+                        </button>
+                        <button class="game-btn secondary" id="resetGameBtn">
+                            <i class="fas fa-redo"></i>
+                            <span>Recommencer</span>
+                        </button>
+                    </div>
+                    
+                    <div class="game-instructions">
+                        <h4><i class="fas fa-info-circle"></i> Instructions</h4>
+                        <p>Observez la séquence qui va s'afficher, puis cliquez sur les symboles dans le même ordre. Chaque niveau ajoute un symbole supplémentaire.</p>
+                    </div>
+                </div>
+                
+                <div class="game-board">
+                    <div class="symbols-grid" id="symbolsGrid">
+                        <!-- Symbols will be generated by JavaScript -->
+                    </div>
+                    <div class="game-status" id="gameStatus">
+                        <i class="fas fa-hourglass-start"></i>
+                        <span>Prêt à jouer ! Cliquez sur "Démarrer le Mini-Jeu"</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Features Section -->
+        <section class="features">
+            <h2><i class="fas fa-star"></i> Fonctionnalités Exclusives</h2>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-eye-slash"></i>
+                    </div>
+                    <h3>Chasse aux Clés</h3>
+                    <p>10 clés sont cachées dans cette page. Certaines sont visibles, d'autres nécessitent une interaction.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-palette"></i>
+                    </div>
+                    <h3>Graphismes Modernes</h3>
+                    <p>Interface futuriste avec effets visuels et animations fluides pour une expérience immersive.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <h3>Gameplay Dynamique</h3>
+                    <p>Contrôles réactifs, difficulté progressive et effets sonores pour un jeu captivant.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-music"></i>
+                    </div>
+                    <h3>Effets Sonores</h3>
+                    <p>Ambiance sonore immersive et effets audio pour chaque interaction importante.</p>
+                </div>
+            </div>
+            
+            <div class="decorative-section">
+                <div class="decoration">
+                    <i class="fas fa-gamepad"></i>
+                    <div class="decoration-text">Jeu Secret</div>
+                    <div class="decoration-subtext">Débloquez-moi !</div>
+                </div>
+                <div class="decoration-hint">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>Certains éléments peuvent avoir des interactions cachées</span>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Easter Egg Section for Key 10 -->
+        <section class="easter-egg-section">
+            <h2><i class="fas fa-user-secret"></i> Zone Mystère</h2>
+            <p class="section-description">Cette section semble ordinaire... mais les apparences sont parfois trompeuses. Explorez attentivement !</p>
+            
+            <div class="easter-egg-container">
+                <div class="egg-hint">
+                    <i class="fas fa-question-circle"></i>
+                    <p>Parfois, il faut essayer plusieurs fois pour découvrir ce qui est caché...</p>
+                </div>
+                
+                <div class="egg-game">
+                    <div class="egg-instructions">
+                        <h4>Jeu du Code Secret</h4>
+                        <p>Entrez le code secret à 4 chiffres. Vous avez 5 tentatives. Indice: pensez à l'année de création du jeu Snake.</p>
+                    </div>
+                    
+                    <div class="egg-input">
+                        <div class="code-display">
+                            <div class="code-digit" id="eggDigit1">_</div>
+                            <div class="code-digit" id="eggDigit2">_</div>
+                            <div class="code-digit" id="eggDigit3">_</div>
+                            <div class="code-digit" id="eggDigit4">_</div>
+                        </div>
+                        <div class="number-pad">
+                            <button class="num-btn" data-digit="1">1</button>
+                            <button class="num-btn" data-digit="2">2</button>
+                            <button class="num-btn" data-digit="3">3</button>
+                            <button class="num-btn" data-digit="4">4</button>
+                            <button class="num-btn" data-digit="5">5</button>
+                            <button class="num-btn" data-digit="6">6</button>
+                            <button class="num-btn" data-digit="7">7</button>
+                            <button class="num-btn" data-digit="8">8</button>
+                            <button class="num-btn" data-digit="9">9</button>
+                            <button class="num-btn" data-digit="0">0</button>
+                            <button class="num-btn clear"><i class="fas fa-backspace"></i></button>
+                            <button class="num-btn submit"><i class="fas fa-check"></i></button>
+                        </div>
+                        <div class="egg-attempts">
+                            <div class="attempts-label">Tentatives restantes:</div>
+                            <div class="attempts-value" id="eggAttempts">5</div>
+                        </div>
+                        <div class="egg-feedback" id="eggFeedback"></div>
+                    </div>
+                </div>
+                
+                <div class="egg-clue">
+                    <h4><i class="fas fa-search"></i> Indice</h4>
+                    <p>Le code est composé de 4 chiffres. Pensez à l'année de création du jeu Snake original...</p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- About Section -->
+        <section class="about-section">
+            <h2><i class="fas fa-history"></i> À Propos du Challenge</h2>
+            <div class="about-content">
+                <div class="about-text">
+                    <h3>Le Défi N2I</h3>
+                    <p>Ce défi interactif a été créé par N2I pour tester votre sens de l'observation et votre persévérance. Le jeu Snake classique est caché derrière une série d'énigmes qui vous feront explorer chaque recoin de cette page.</p>
+                    <p>Le célèbre jeu Snake a été créé en 1976 et est devenu un classique des jeux vidéo. Cette version secrète rend hommage à ce jeu emblématique tout en ajoutant des fonctionnalités modernes et des défis interactifs.</p>
+                    <p>Le défi Secret Snake est une expérience unique qui combine exploration, résolution d'énigmes et gameplay classique. Chaque clé que vous trouvez vous rapproche de la révélation du jeu final.</p>
+                    <p>Pour toute question ou information concernant ce défi, vous pouvez contacter : <strong class="email-text">n2i@autocut.com</strong></p>
+                </div>
+                <div class="about-image">
+                    <div class="image-placeholder">
+                        <i class="fas fa-snake"></i>
+                        <div class="image-text">Snake Edition</div>
+                        <div class="image-subtext">1976 - 2023</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4><i class="fas fa-info-circle"></i> Information</h4>
+                    <p>Challenge N2I - Secret Snake</p>
+                    <p>Version 3.0 - Édition Spéciale</p>
+                    <p>© 2023 Tous droits réservés</p>
+                </div>
+                <div class="footer-section">
+                    <h4><i class="fas fa-envelope"></i> Contact</h4>
+                    <p>Pour toute information :</p>
+                    <p class="email-address">n2i@autocut.com</p>
+                    <p>Défi proposé par N2I</p>
+                </div>
+                <div class="footer-section">
+                    <h4><i class="fas fa-gamepad"></i> Jeu</h4>
+                    <p>Snake Secret Edition</p>
+                    <p>10 clés à découvrir</p>
+                    <p>Graphismes modernes</p>
+                </div>
+                <div class="footer-section">
+                    <h4><i class="fas fa-share-alt"></i> Partager</h4>
+                    <div class="social-icons">
+                        <button class="social-btn"><i class="fab fa-twitter"></i></button>
+                        <button class="social-btn"><i class="fab fa-facebook"></i></button>
+                        <button class="social-btn"><i class="fab fa-linkedin"></i></button>
+                        <button class="social-btn"><i class="fas fa-envelope"></i></button>
+                    </div>
+                    <p>Défiez vos amis !</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>Développé avec <i class="fas fa-heart"></i> pour le Challenge N2I</p>
+                <p class="footer-note">Le jeu Snake est un classique du jeu vidéo réinventé pour cette expérience interactive</p>
+            </div>
+        </footer>
+    </main>
+    
+    <!-- Modal / Game container (hidden by default) -->
+    <div id="gameModal" class="modal" aria-hidden="true">
+        <div class="modal-overlay" id="modalOverlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-gamepad"></i> Secret Snake - Jeu Débloqué !</h2>
+                <button class="close-btn" id="closeBtn" aria-label="Fermer">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="game-container">
+                <div class="game-ui">
+                    <div class="score-display">
+                        <div class="score-label">Score</div>
+                        <div class="score-value" id="score">0</div>
+                    </div>
+                    <div class="high-score-display">
+                        <div class="score-label">Meilleur Score</div>
+                        <div class="score-value" id="highScore">0</div>
+                    </div>
+                    <div class="game-controls">
+                        <button id="pauseBtn" class="control-btn">
+                            <i class="fas fa-pause"></i> Pause
+                        </button>
+                        <button id="restartBtn" class="control-btn">
+                            <i class="fas fa-redo"></i> Recommencer
+                        </button>
+                        <button id="soundToggle" class="control-btn">
+                            <i class="fas fa-volume-up"></i> Son
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="game-canvas-container">
+                    <canvas id="gameCanvas" width="800" height="500"></canvas>
+                    <div id="gameOverlay" class="game-overlay hidden">
+                        <div class="game-overlay-content">
+                            <h3>GAME OVER</h3>
+                            <div class="final-score">Score: <span id="finalScore">0</span></div>
+                            <div class="best-score">Meilleur Score: <span id="finalBestScore">0</span></div>
+                            <button id="playAgainBtn" class="play-again-btn">
+                                <i class="fas fa-redo"></i> Rejouer
+                            </button>
+                            <button id="quitBtn" class="quit-btn">
+                                <i class="fas fa-times"></i> Quitter
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="controls-info">
+                    <div class="controls-title"><i class="fas fa-keyboard"></i> Contrôles</div>
+                    <div class="controls-buttons">
+                        <div class="control-group">
+                            <kbd>↑</kbd>
+                            <kbd>↓</kbd>
+                            <kbd>←</kbd>
+                            <kbd>→</kbd>
+                        </div>
+                        <div class="control-divider">ou</div>
+                        <div class="control-group">
+                            <kbd>Z</kbd>
+                            <kbd>S</kbd>
+                            <kbd>Q</kbd>
+                            <kbd>D</kbd>
+                        </div>
+                    </div>
+                    <div class="game-tip">
+                        <i class="fas fa-lightbulb"></i> Mangez la nourriture rouge, évitez les murs bleus et attrapez les power-ups verts !
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast notification -->
+    <div id="toast" class="toast">
+        <div class="toast-content">
+            <i class="fas fa-key"></i>
+            <span class="toast-text" id="toastText">Clé trouvée !</span>
+        </div>
+    </div>
+    
+    <!-- Key found animation -->
+    <div id="keyFoundAnimation" class="key-found-animation">
+        <div class="key-animation-content">
+            <div class="key-animation-icon">🔑</div>
+            <div class="key-animation-text" id="keyAnimationText">Clé découverte !</div>
+        </div>
+    </div>
+    
+    <!-- Dump Key Message -->
+    <div id="dumpKeyMessage" class="dump-key-message">
+        <div class="dump-message-content">
+            <div class="dump-message-icon">
+                <i class="fas fa-grin-beam-sweat"></i>
+            </div>
+            <div class="dump-message-text">
+                <h3>Le jeu est caché !</h3>
+                <p>Le Snake secret n'est pas accessible directement ! Tu dois d'abord trouver les 10 clés secrètes cachées sur cette page.</p>
+                <p>Explore chaque section, résous les énigmes et trouve toutes les clés pour débloquer le vrai jeu !</p>
+            </div>
+            <button class="dump-close-btn" id="dumpCloseBtn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,4733 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Snake - Challenge N2I</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Reset & Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #0a0e17;
+            --card: #0f1525;
+            --accent: #7c3aed;
+            --accent-light: #a78bfa;
+            --accent-glow: rgba(124, 58, 237, 0.5);
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text: #e6eef8;
+            --text-muted: rgba(230, 238, 248, 0.7);
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --key-found: #7c3aed;
+            --key-missing: rgba(255, 255, 255, 0.1);
+            --grid-color: rgba(255, 255, 255, 0.03);
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.5);
+            --section-padding: 4rem 2rem;
+            --section-margin: 3rem 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Background Elements */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -2;
+            opacity: 0.4;
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: var(--accent-light);
+            border-radius: 50%;
+            opacity: 0;
+            animation: float linear infinite;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.7;
+            }
+            90% {
+                opacity: 0.7;
+            }
+            100% {
+                transform: translateY(-100px) translateX(20px);
+                opacity: 0;
+            }
+        }
+
+        /* Floating Progress Bar */
+        .floating-progress {
+            position: fixed;
+            top: 50%;
+            right: 20px;
+            transform: translateY(-50%);
+            background: rgba(15, 21, 37, 0.95);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow-lg);
+            z-index: 100;
+            width: 220px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            max-height: 80vh;
+            overflow: hidden;
+        }
+
+        .floating-progress.collapsed {
+            width: 60px;
+            padding: 1rem 0.5rem;
+        }
+
+        .floating-progress.collapsed .progress-content {
+            opacity: 0;
+            height: 0;
+            margin: 0;
+        }
+
+        .floating-progress.collapsed .progress-title {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            transform: rotate(180deg);
+            margin: 0 auto;
+            font-size: 0.9rem;
+        }
+
+        .floating-progress.collapsed .progress-toggle {
+            margin: 1rem auto 0;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent-light);
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .progress-toggle {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        .progress-toggle:hover {
+            background: rgba(124, 58, 237, 0.2);
+            color: var(--accent-light);
+        }
+
+        .progress-content {
+            transition: all 0.4s ease;
+        }
+
+        .progress-circle-container {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-circle {
+            position: relative;
+            width: 100px;
+            height: 100px;
+        }
+
+        .progress-ring-circle {
+            stroke-dasharray: 276.46; /* 2 * π * 44 */
+            stroke-dashoffset: 276.46;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+            transition: stroke-dashoffset 1s ease;
+        }
+
+        .progress-count {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+            text-shadow: 0 0 10px rgba(124, 58, 237, 0.5);
+        }
+
+        .progress-percent {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent-light);
+            text-shadow: 0 0 15px rgba(124, 58, 237, 0.5);
+            min-width: 80px;
+        }
+
+        .progress-keys {
+            margin-bottom: 1.5rem;
+        }
+
+        .keys-list {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.6rem;
+        }
+
+        .key-indicator {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .key-indicator::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.2), rgba(124, 58, 237, 0));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .key-indicator.found {
+            background: linear-gradient(135deg, var(--accent), #6d28d9);
+            color: white;
+            box-shadow: 0 5px 15px rgba(124, 58, 237, 0.4);
+            transform: scale(1.05);
+        }
+
+        .key-indicator.found::before {
+            opacity: 1;
+        }
+
+        .key-indicator.missing {
+            background: var(--key-missing);
+            color: var(--text-muted);
+            border: 1px solid var(--glass-border);
+        }
+
+        .progress-hint {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            border-left: 3px solid var(--accent);
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .progress-hint i {
+            color: var(--accent-light);
+            margin-top: 0.1rem;
+        }
+
+        /* Header */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.2rem 3rem;
+            background: rgba(10, 14, 23, 0.92);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--glass-border);
+            position: sticky;
+            top: 0;
+            z-index: 200;
+            box-shadow: 0 5px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .logo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0.6rem 1.2rem;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent), #4f46e5);
+            color: white;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: 0 8px 25px rgba(124, 58, 237, 0.4);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .logo::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.7s ease;
+        }
+
+        .logo:hover::before {
+            left: 100%;
+        }
+
+        .logo:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 35px rgba(124, 58, 237, 0.6);
+        }
+
+        .logo-text {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1.8rem;
+            letter-spacing: 1.5px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .logo-subtitle {
+            font-size: 0.7rem;
+            opacity: 0.9;
+            margin-top: -3px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .title {
+            font-size: 1.1rem;
+            font-weight: 500;
+            opacity: 0.9;
+            border-left: 1px solid var(--glass-border);
+            padding-left: 2rem;
+            max-width: 400px;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+        }
+
+        .key-hint {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.6rem 1.2rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .key-hint:hover {
+            background: rgba(124, 58, 237, 0.1);
+            border-color: var(--accent);
+        }
+
+        .key-label {
+            opacity: 0.8;
+            font-weight: 500;
+        }
+
+        .key-display {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            color: var(--accent-light);
+            min-width: 4rem;
+            text-align: center;
+            text-shadow: 0 0 10px rgba(124, 58, 237, 0.5);
+        }
+
+        .hint-btn {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            width: 3rem;
+            height: 3rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .hint-btn:hover {
+            color: var(--accent-light);
+            border-color: var(--accent);
+            transform: rotate(180deg) scale(1.1);
+            box-shadow: 0 0 20px rgba(124, 58, 237, 0.3);
+        }
+
+        .dump-key-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: linear-gradient(135deg, #f59e0b, #fbbf24);
+            border: none;
+            color: #0a0e17;
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(245, 158, 11, 0.3);
+        }
+
+        .dump-key-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.5);
+            background: linear-gradient(135deg, #fbbf24, #fcd34d);
+        }
+
+        .dump-key-btn:active {
+            transform: translateY(-1px);
+        }
+
+        /* Main Content */
+        .main {
+            padding: 2rem 3rem;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding-right: 260px; /* Space for floating progress */
+        }
+
+        #heroSection.hidden {
+            display: none;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            margin: 3rem 0 5rem;
+            background: linear-gradient(135deg, rgba(15, 21, 37, 0.8), rgba(10, 14, 23, 0.9));
+            padding: 3.5rem;
+            border-radius: 24px;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+            min-height: 600px;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 30%, rgba(124, 58, 237, 0.15), transparent 60%),
+                        radial-gradient(circle at 80% 70%, rgba(16, 185, 129, 0.1), transparent 50%);
+            z-index: 0;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-title {
+            margin-bottom: 2rem;
+        }
+
+        .title-gradient {
+            display: block;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--accent), var(--accent-light), #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 0.5rem;
+            line-height: 1.1;
+            text-shadow: 0 5px 30px rgba(124, 58, 237, 0.3);
+        }
+
+        .title-sub {
+            display: block;
+            font-size: 1.6rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        .hero-description {
+            font-size: 1.2rem;
+            line-height: 1.7;
+            margin-bottom: 2.5rem;
+            color: var(--text-muted);
+        }
+
+        .hero-description strong {
+            color: var(--text);
+            font-weight: 600;
+            background: linear-gradient(90deg, var(--accent), var(--accent-light));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hero-stats {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card.stat-fixed {
+            min-width: 180px;
+            flex: none;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            background: rgba(124, 58, 237, 0.1);
+            border-color: var(--accent);
+        }
+
+        .stat-icon {
+            width: 3.5rem;
+            height: 3.5rem;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .stat-content {
+            flex: 1;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent-light);
+            margin-bottom: 0.25rem;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* Code Entry Section */
+        .code-entry-section {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 2.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .code-entry-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .code-entry-header i {
+            font-size: 2rem;
+            color: var(--accent-light);
+        }
+
+        .code-entry-header h3 {
+            font-size: 1.5rem;
+            color: var(--accent-light);
+        }
+
+        .code-entry-description {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        .manual-code-input {
+            text-align: center;
+        }
+
+        .manual-sequence {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .manual-slot {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .manual-slot.filled {
+            border-color: var(--accent);
+            color: var(--accent-light);
+            background: rgba(124, 58, 237, 0.1);
+            transform: scale(1.05);
+        }
+
+        .manual-slot.correct {
+            border-color: var(--success);
+            color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .manual-slot.incorrect {
+            border-color: var(--danger);
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .manual-input-hint {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            font-style: italic;
+        }
+
+        .manual-unlock-btn {
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            border: none;
+            color: white;
+            padding: 1rem 2.5rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .manual-unlock-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(124, 58, 237, 0.4);
+        }
+
+        .manual-code-reset {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .manual-code-reset:hover {
+            color: var(--accent-light);
+        }
+
+        /* Progress Section */
+        .code-progress-full {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 2.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .progress-header h3 {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .progress-stats {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            color: var(--accent-light);
+            font-size: 1.2rem;
+            text-shadow: 0 0 10px rgba(124, 58, 237, 0.5);
+        }
+
+        .progress-bar-full {
+            height: 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 7px;
+            overflow: hidden;
+            margin-bottom: 2.5rem;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .progress-fill-full {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-light), #a78bfa);
+            border-radius: 7px;
+            width: 0%;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-fill-full::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .keys-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.2rem;
+            justify-content: center;
+        }
+
+        .key-item {
+            background: var(--key-missing);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 1.5rem 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            min-width: 120px;
+        }
+
+        .key-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .key-item.found {
+            background: rgba(124, 58, 237, 0.15);
+            border-color: var(--accent);
+            transform: translateY(-8px) scale(1.05);
+            box-shadow: 0 10px 30px rgba(124, 58, 237, 0.3);
+        }
+
+        .key-item.found::before {
+            opacity: 1;
+        }
+
+        .key-item.found .key-icon {
+            background: linear-gradient(135deg, var(--accent), #6d28d9);
+            color: white;
+            box-shadow: 0 5px 20px rgba(124, 58, 237, 0.4);
+        }
+
+        .key-item.found .key-label {
+            color: var(--accent-light);
+            font-weight: 600;
+        }
+
+        .key-item.found .key-status {
+            color: var(--success);
+        }
+
+        .key-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            transition: all 0.4s ease;
+        }
+
+        .key-label {
+            font-size: 0.95rem;
+            margin-bottom: 0.75rem;
+            text-align: center;
+            color: var(--text-muted);
+            min-height: 2.5rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .key-status {
+            font-size: 1rem;
+        }
+
+        /* Unlock Section */
+        .unlock-section {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(124, 58, 237, 0.15));
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            border-radius: 20px;
+            padding: 3rem;
+            margin-top: 2.5rem;
+            animation: pulse-glow 2s infinite alternate;
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 30px rgba(16, 185, 129, 0.2); }
+            100% { box-shadow: 0 0 50px rgba(16, 185, 129, 0.4); }
+        }
+
+        .unlock-section.hidden {
+            display: none;
+        }
+
+        .unlock-header {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .unlock-header i {
+            font-size: 2.5rem;
+            color: var(--success);
+        }
+
+        .unlock-header h3 {
+            font-size: 1.8rem;
+            color: var(--success);
+            text-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+        }
+
+        .unlock-message {
+            font-size: 1.2rem;
+            margin-bottom: 2.5rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .code-input-section {
+            text-align: center;
+        }
+
+        .code-sequence {
+            display: flex;
+            justify-content: center;
+            gap: 1.2rem;
+            margin-bottom: 2rem;
+        }
+
+        .code-slot {
+            width: 70px;
+            height: 70px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .code-slot.filled {
+            border-color: var(--accent);
+            color: var(--accent-light);
+            background: rgba(124, 58, 237, 0.1);
+            transform: scale(1.1);
+            box-shadow: 0 5px 20px rgba(124, 58, 237, 0.3);
+        }
+
+        .code-slot.correct {
+            border-color: var(--success);
+            color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+            box-shadow: 0 5px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .code-slot.incorrect {
+            border-color: var(--danger);
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.1);
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .input-hint {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            font-style: italic;
+        }
+
+        .unlock-btn {
+            background: linear-gradient(135deg, var(--success), #34d399);
+            border: none;
+            color: white;
+            padding: 1.2rem 3rem;
+            border-radius: 14px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.4);
+        }
+
+        .unlock-btn:hover:not(:disabled) {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 15px 40px rgba(16, 185, 129, 0.6);
+        }
+
+        .unlock-btn:active:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .unlock-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Hero Visual */
+        .hero-visual {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .snake-preview {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            background: rgba(15, 21, 37, 0.9);
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        .snake-preview::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent 30%, rgba(124, 58, 237, 0.05) 50%, transparent 70%);
+            animation: slide 3s linear infinite;
+        }
+
+        @keyframes slide {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .snake-cell {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            box-shadow: 0 0 20px var(--accent-glow);
+            z-index: 2;
+        }
+
+        .snake-cell.head {
+            background: linear-gradient(135deg, #10b981, #34d399);
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.6);
+            z-index: 3;
+        }
+
+        .snake-cell:nth-child(2) { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .snake-cell:nth-child(3) { top: 50%; left: calc(50% - 35px); transform: translate(-50%, -50%); }
+        .snake-cell:nth-child(4) { top: 50%; left: calc(50% - 70px); transform: translate(-50%, -50%); }
+        .snake-cell:nth-child(5) { top: 50%; left: calc(50% - 105px); transform: translate(-50%, -50%); }
+
+        .food-cell {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ef4444, #f87171);
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.6);
+            top: 30%;
+            left: 70%;
+            animation: pulse 1.5s infinite alternate;
+            z-index: 2;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.2); }
+        }
+
+        .preview-label {
+            position: absolute;
+            bottom: 1.5rem;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 1rem;
+            color: var(--text-muted);
+            z-index: 1;
+        }
+
+        /* Email text styling */
+        .email-text {
+            color: var(--warning);
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: underline;
+            text-decoration-color: var(--warning);
+            text-underline-offset: 3px;
+            transition: all 0.3s ease;
+        }
+
+        .email-text:hover {
+            color: var(--accent-light);
+            text-decoration-color: var(--accent-light);
+        }
+
+        /* Instructions Section */
+        .instructions {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 3.5rem;
+            margin: 5rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .instructions h2 {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+            font-size: 2rem;
+            color: var(--accent-light);
+        }
+
+        .instructions-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .instruction-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 2rem;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .instruction-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--accent);
+            box-shadow: 0 15px 40px rgba(124, 58, 237, 0.2);
+        }
+
+        .instruction-icon {
+            width: 4rem;
+            height: 4rem;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            color: white;
+            font-size: 1.8rem;
+        }
+
+        .instruction-card h3 {
+            margin-bottom: 1rem;
+            font-size: 1.4rem;
+        }
+
+        .instruction-card p {
+            color: var(--text-muted);
+            line-height: 1.6;
+            font-size: 1rem;
+        }
+
+        .instructions-text {
+            background: rgba(255, 255, 255, 0.01);
+            border-radius: 18px;
+            padding: 2.5rem;
+            border: 1px solid var(--glass-border);
+        }
+
+        .instructions-text h3 {
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+            color: var(--accent-light);
+        }
+
+        .instruction-list {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.2rem;
+            margin-bottom: 2rem;
+        }
+
+        .instruction-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 1.2rem;
+            padding: 1.2rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.02);
+            transition: background 0.3s ease;
+        }
+
+        .instruction-list li:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .instruction-list i {
+            color: var(--accent-light);
+            margin-top: 0.2rem;
+            font-size: 1.2rem;
+        }
+
+        .highlight-text {
+            color: var(--accent-light);
+            font-weight: 700;
+            padding: 0 4px;
+        }
+
+        /* Mini-Game Section */
+        .mini-game-section {
+            background: linear-gradient(135deg, rgba(15, 21, 37, 0.8), rgba(10, 14, 23, 0.9));
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 3.5rem;
+            margin: 5rem 0;
+        }
+
+        .mini-game-section h2 {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            font-size: 2rem;
+            color: var(--accent-light);
+        }
+
+        .section-description {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-bottom: 2.5rem;
+            max-width: 800px;
+            line-height: 1.6;
+        }
+
+        .mini-game-container {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 3rem;
+            margin-top: 2rem;
+        }
+
+        .game-info {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 2rem;
+        }
+
+        .game-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat {
+            text-align: center;
+            padding: 1.2rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent-light);
+        }
+
+        .game-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .game-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            padding: 1.2rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+        .game-btn:not(.secondary) {
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            color: white;
+        }
+
+        .game-btn.secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text);
+        }
+
+        .game-btn:hover:not(.secondary) {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(124, 58, 237, 0.4);
+        }
+
+        .game-btn:hover.secondary {
+            background: rgba(124, 58, 237, 0.1);
+            border-color: var(--accent);
+        }
+
+        .game-instructions {
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            border-left: 4px solid var(--accent);
+        }
+
+        .game-instructions h4 {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+            font-size: 1.2rem;
+        }
+
+        .game-instructions p {
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .game-board {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            min-height: 400px;
+        }
+
+        .symbols-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            width: 100%;
+        }
+
+        .symbol-btn {
+            aspect-ratio: 1;
+            border-radius: 12px;
+            border: 2px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.03);
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .symbol-btn:hover {
+            background: rgba(124, 58, 237, 0.1);
+            border-color: var(--accent);
+        }
+
+        .symbol-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent-light);
+            transform: scale(1.1);
+            box-shadow: 0 5px 20px rgba(124, 58, 237, 0.4);
+        }
+
+        .symbol-btn.correct {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        .symbol-btn.incorrect {
+            background: var(--danger);
+            color: white;
+            border-color: var(--danger);
+        }
+
+        .game-status {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.2rem 2rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            width: 100%;
+            text-align: center;
+            justify-content: center;
+        }
+
+        .game-status i {
+            color: var(--accent-light);
+            font-size: 1.2rem;
+        }
+
+        /* Features Section */
+        .features {
+            margin: 5rem 0;
+        }
+
+        .features h2 {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+            font-size: 2rem;
+            color: var(--accent-light);
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+            margin-bottom: 4rem;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 2.5rem 2rem;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            min-height: 280px;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--accent);
+            box-shadow: 0 20px 50px rgba(124, 58, 237, 0.2);
+        }
+
+        .feature-icon {
+            width: 4.5rem;
+            height: 4.5rem;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            color: white;
+            font-size: 1.8rem;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .feature-icon:hover {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .feature-card h3 {
+            margin-bottom: 1rem;
+            font-size: 1.4rem;
+        }
+
+        .feature-card p {
+            color: var(--text-muted);
+            line-height: 1.6;
+            font-size: 1rem;
+        }
+
+        .decorative-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+            margin-top: 3rem;
+            padding: 3rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            position: relative;
+        }
+
+        .decoration {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            background: rgba(15, 21, 37, 0.8);
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            position: relative;
+            width: 250px;
+            height: 250px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+        }
+
+        .decoration:hover {
+            transform: scale(1.05);
+            border-color: var(--accent);
+            box-shadow: 0 15px 40px rgba(124, 58, 237, 0.3);
+        }
+
+        .decoration i {
+            font-size: 5rem;
+            color: var(--accent-light);
+            margin-bottom: 1.5rem;
+            transition: transform 0.5s ease;
+        }
+
+        .decoration:hover i {
+            transform: rotate(15deg);
+        }
+
+        .decoration-text {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent-light);
+            margin-bottom: 0.5rem;
+        }
+
+        .decoration-subtext {
+            font-size: 1rem;
+            color: var(--text-muted);
+        }
+
+        .decoration-hint {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.2rem 2rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .decoration-hint i {
+            color: var(--warning);
+            font-size: 1.2rem;
+        }
+
+        /* Easter Egg Section */
+        .easter-egg-section {
+            background: linear-gradient(135deg, rgba(15, 21, 37, 0.8), rgba(10, 14, 23, 0.9));
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 3.5rem;
+            margin: 5rem 0;
+        }
+
+        .easter-egg-section h2 {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            font-size: 2rem;
+            color: var(--warning);
+        }
+
+        .easter-egg-container {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr 1fr;
+            gap: 2.5rem;
+            margin-top: 2.5rem;
+        }
+
+        .egg-hint {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .egg-hint i {
+            font-size: 3rem;
+            color: var(--warning);
+            margin-bottom: 1.5rem;
+        }
+
+        .egg-game {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 2.5rem;
+        }
+
+        .egg-instructions {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .egg-instructions h4 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--accent-light);
+        }
+
+        .egg-input {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .code-display {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .code-digit {
+            width: 60px;
+            height: 80px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text);
+            transition: all 0.3s ease;
+        }
+
+        .code-digit.filled {
+            border-color: var(--accent);
+            color: var(--accent-light);
+            background: rgba(124, 58, 237, 0.1);
+            transform: scale(1.05);
+        }
+
+        .number-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .num-btn {
+            aspect-ratio: 1;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.03);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .num-btn:hover {
+            background: rgba(124, 58, 237, 0.1);
+            border-color: var(--accent);
+        }
+
+        .num-btn.clear, .num-btn.submit {
+            grid-column: span 1;
+            background: rgba(255, 255, 255, 0.05);
+            font-size: 1.2rem;
+        }
+
+        .num-btn.submit {
+            background: linear-gradient(135deg, var(--success), #34d399);
+            color: white;
+            border: none;
+        }
+
+        .egg-attempts {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 2rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .attempts-label {
+            color: var(--text-muted);
+        }
+
+        .attempts-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent-light);
+        }
+
+        .egg-feedback {
+            min-height: 2rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .egg-clue {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 2rem;
+        }
+
+        .egg-clue h4 {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+            color: var(--accent-light);
+        }
+
+        .egg-clue p {
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        /* About Section */
+        .about-section {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 3.5rem;
+            margin: 5rem 0;
+        }
+
+        .about-section h2 {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+            font-size: 2rem;
+            color: var(--accent-light);
+        }
+
+        .about-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 3rem;
+            align-items: center;
+        }
+
+        .about-text h3 {
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            color: var(--accent-light);
+        }
+
+        .about-text p {
+            color: var(--text-muted);
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+        }
+
+        .about-text strong {
+            color: var(--accent-light);
+            font-weight: 600;
+        }
+
+        .about-image {
+            display: flex;
+            justify-content: center;
+        }
+
+        .image-placeholder {
+            width: 300px;
+            height: 300px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, rgba(15, 21, 37, 0.8), rgba(10, 14, 23, 0.9));
+            border: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .image-placeholder i {
+            font-size: 6rem;
+            color: var(--accent-light);
+            margin-bottom: 1.5rem;
+        }
+
+        .image-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-light);
+            text-align: center;
+        }
+
+        .image-subtext {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        /* Footer */
+        .footer {
+            background: rgba(10, 14, 23, 0.95);
+            border-top: 1px solid var(--glass-border);
+            padding: 4rem 3rem 2rem;
+            margin-top: 5rem;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-section h4 {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            font-size: 1.3rem;
+            color: var(--accent-light);
+        }
+
+        .footer-section p {
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+            line-height: 1.5;
+        }
+
+        .email-address {
+            color: var(--warning) !important;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            text-decoration: underline;
+            text-decoration-color: var(--warning);
+            text-underline-offset: 3px;
+            transition: all 0.3s ease;
+        }
+
+        .email-address:hover {
+            color: var(--accent-light) !important;
+            text-decoration-color: var(--accent-light);
+        }
+
+        .social-icons {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .social-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .social-btn:hover {
+            background: rgba(124, 58, 237, 0.1);
+            border-color: var(--accent);
+            color: var(--accent-light);
+            transform: translateY(-3px);
+        }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 2.5rem;
+            border-top: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            position: relative;
+        }
+
+        .footer-bottom p {
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-note {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s ease;
+        }
+
+        .modal[aria-hidden="false"] {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-content {
+            position: relative;
+            background: linear-gradient(135deg, rgba(15, 21, 37, 0.98), rgba(10, 14, 23, 0.99));
+            width: 95%;
+            max-width: 1000px;
+            border-radius: 24px;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            z-index: 2;
+            transform: scale(0.9) translateY(50px);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal[aria-hidden="false"] .modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 2rem 2.5rem;
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .modal-header h2 {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 1.8rem;
+        }
+
+        .close-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            width: 3rem;
+            height: 3rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .close-btn:hover {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            transform: rotate(90deg);
+        }
+
+        /* Game Container */
+        .game-container {
+            padding: 2.5rem;
+            overflow: hidden;
+        }
+
+        .game-ui {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            padding: 1.5rem 2rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .score-display, .high-score-display {
+            text-align: center;
+            min-width: 150px;
+        }
+
+        .score-label {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .score-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--accent-light);
+            text-shadow: 0 0 15px rgba(124, 58, 237, 0.5);
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .control-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            color: var(--text);
+            padding: 0.9rem 1.8rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(124, 58, 237, 0.1);
+            border-color: var(--accent);
+            color: var(--accent-light);
+            transform: translateY(-3px);
+        }
+
+        .game-canvas-container {
+            position: relative;
+            width: 800px;
+            height: 500px;
+            margin: 0 auto;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.6);
+        }
+
+        #gameCanvas {
+            display: block;
+            background: rgba(10, 14, 23, 0.95);
+            width: 100%;
+            height: 100%;
+        }
+
+        .game-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .game-overlay-content {
+            background: linear-gradient(135deg, rgba(15, 21, 37, 0.95), rgba(10, 14, 23, 0.98));
+            padding: 3rem;
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+        }
+
+        .game-overlay-content h3 {
+            font-size: 2.5rem;
+            color: var(--danger);
+            margin-bottom: 1.5rem;
+            text-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+        }
+
+        .final-score, .best-score {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--text);
+        }
+
+        .final-score span, .best-score span {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--accent-light);
+            font-weight: 700;
+        }
+
+        .play-again-btn, .quit-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0.5rem;
+            border: none;
+        }
+
+        .play-again-btn {
+            background: linear-gradient(135deg, var(--success), #34d399);
+            color: white;
+        }
+
+        .quit-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text);
+        }
+
+        .play-again-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
+        }
+
+        .quit-btn:hover {
+            background: rgba(124, 58, 237, 0.1);
+            border-color: var(--accent);
+            color: var(--accent-light);
+        }
+
+        .controls-info {
+            margin-top: 2rem;
+            text-align: center;
+        }
+
+        .controls-title {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+
+        .controls-buttons {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .control-group kbd {
+            background: var(--card);
+            border: 1px solid var(--glass-border);
+            padding: 0.75rem 1.2rem;
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            min-width: 3rem;
+            text-align: center;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+
+        .control-group kbd:hover {
+            background: rgba(124, 58, 237, 0.1);
+            border-color: var(--accent);
+            transform: translateY(-3px);
+        }
+
+        .control-divider {
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .game-tip {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            color: var(--warning);
+            font-size: 1rem;
+            padding: 1rem 2rem;
+            background: rgba(245, 158, 11, 0.05);
+            border-radius: 12px;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2.5rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            color: white;
+            padding: 1.2rem 2.5rem;
+            border-radius: 14px;
+            box-shadow: 0 15px 40px rgba(124, 58, 237, 0.4);
+            z-index: 1001;
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            min-width: 300px;
+            max-width: 500px;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Key Found Animation */
+        .key-found-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.5s ease;
+            pointer-events: none;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+        }
+
+        .key-found-animation.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .key-animation-content {
+            background: linear-gradient(135deg, rgba(15, 21, 37, 0.98), rgba(10, 14, 23, 0.99));
+            padding: 4rem;
+            border-radius: 24px;
+            text-align: center;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow-lg);
+            transform: scale(0.8);
+            transition: transform 0.5s ease;
+            animation: glow 2s infinite alternate;
+        }
+
+        @keyframes glow {
+            0% { box-shadow: 0 0 50px rgba(124, 58, 237, 0.3); }
+            100% { box-shadow: 0 0 80px rgba(124, 58, 237, 0.6); }
+        }
+
+        .key-found-animation.active .key-animation-content {
+            transform: scale(1);
+        }
+
+        .key-animation-icon {
+            font-size: 6rem;
+            margin-bottom: 2rem;
+            animation: bounce 1s infinite alternate;
+        }
+
+        @keyframes bounce {
+            0% { transform: translateY(0) scale(1); }
+            100% { transform: translateY(-20px) scale(1.1); }
+        }
+
+        .key-animation-text {
+            font-size: 2.5rem;
+            color: var(--accent-light);
+            font-weight: 800;
+            text-shadow: 0 0 20px rgba(124, 58, 237, 0.5);
+        }
+
+        /* Dump Key Message */
+        .dump-key-message {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2001;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.5s ease;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+        }
+
+        .dump-key-message.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .dump-message-content {
+            background: linear-gradient(135deg, rgba(15, 21, 37, 0.98), rgba(10, 14, 23, 0.99));
+            padding: 3rem;
+            border-radius: 24px;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow-lg);
+            transform: scale(0.9) translateY(50px);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            max-width: 600px;
+            width: 90%;
+            position: relative;
+            text-align: center;
+        }
+
+        .dump-key-message.active .dump-message-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .dump-message-icon {
+            font-size: 4rem;
+            color: var(--warning);
+            margin-bottom: 1.5rem;
+            animation: shake-head 1s ease infinite alternate;
+        }
+
+        @keyframes shake-head {
+            0% { transform: rotate(-10deg); }
+            100% { transform: rotate(10deg); }
+        }
+
+        .dump-message-text h3 {
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            color: var(--warning);
+        }
+
+        .dump-message-text p {
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+
+        .dump-close-btn {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            width: 3rem;
+            height: 3rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .dump-close-btn:hover {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive */
+        @media (max-width: 1600px) {
+            .main {
+                max-width: 1400px;
+            }
+            
+            .feature-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .instructions-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .game-canvas-container {
+                width: 700px;
+                height: 438px;
+            }
+        }
+
+        @media (max-width: 1400px) {
+            .main {
+                padding-right: 240px;
+            }
+            
+            .floating-progress {
+                width: 200px;
+            }
+            
+            .floating-progress.collapsed {
+                width: 50px;
+            }
+            
+            .hero {
+                grid-template-columns: 1fr;
+                min-height: auto;
+            }
+            
+            .hero-visual {
+                order: -1;
+                margin-bottom: 3rem;
+            }
+            
+            .instruction-list {
+                grid-template-columns: 1fr;
+            }
+            
+            .easter-egg-container {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            
+            .about-content {
+                grid-template-columns: 1fr;
+                gap: 3rem;
+            }
+            
+            .game-canvas-container {
+                width: 600px;
+                height: 375px;
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .main {
+                padding-right: 2rem;
+            }
+            
+            .floating-progress {
+                display: none;
+            }
+            
+            .footer-content {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .game-canvas-container {
+                width: 500px;
+                height: 313px;
+            }
+        }
+
+        @media (max-width: 992px) {
+            .topbar {
+                flex-direction: column;
+                gap: 1.5rem;
+                padding: 1.5rem;
+            }
+            
+            .logo-container {
+                flex-direction: column;
+                gap: 1.5rem;
+                text-align: center;
+            }
+            
+            .title {
+                border-left: none;
+                border-top: 1px solid var(--glass-border);
+                padding-left: 0;
+                padding-top: 1.5rem;
+                max-width: 100%;
+            }
+            
+            .header-controls {
+                width: 100%;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+            
+            .main {
+                padding: 1.5rem;
+            }
+            
+            .hero {
+                padding: 2.5rem 2rem;
+            }
+            
+            .title-gradient {
+                font-size: 2.8rem;
+            }
+            
+            .title-sub {
+                font-size: 1.4rem;
+            }
+            
+            .hero-stats {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .stat-card.stat-fixed {
+                min-width: 250px;
+            }
+            
+            .keys-container {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .mini-game-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .game-ui {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+            
+            .modal-content {
+                width: 95%;
+                padding: 0;
+            }
+            
+            .game-canvas-container {
+                width: 100%;
+                height: auto;
+                aspect-ratio: 16/10;
+            }
+            
+            #gameCanvas {
+                width: 100%;
+                height: 100%;
+            }
+            
+            .manual-sequence, .code-sequence {
+                flex-wrap: wrap;
+            }
+            
+            .manual-slot, .code-slot {
+                width: 55px;
+                height: 55px;
+                font-size: 1.8rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .instructions-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .footer-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .hero {
+                padding: 2rem 1.5rem;
+            }
+            
+            .instructions, .mini-game-section, .easter-egg-section, .about-section, .features {
+                padding: 2.5rem 1.5rem;
+            }
+            
+            .title-gradient {
+                font-size: 2.2rem;
+            }
+            
+            .title-sub {
+                font-size: 1.2rem;
+            }
+            
+            .symbols-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .number-pad {
+                grid-template-columns: repeat(3, 1fr);
+                max-width: 250px;
+            }
+            
+            .stat-card.stat-fixed {
+                min-width: 200px;
+            }
+            
+            .game-canvas-container {
+                aspect-ratio: 4/3;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Elements -->
+    <div class="bg-grid"></div>
+    <div class="particles" id="particles"></div>
+    
+    <!-- Floating Progress Bar -->
+    <div class="floating-progress" id="floatingProgress">
+        <div class="progress-header">
+            <div class="progress-title">Progression</div>
+            <button class="progress-toggle" id="progressToggle">−</button>
+        </div>
+        <div class="progress-content">
+            <div class="progress-circle-container">
+                <div class="progress-circle">
+                    <svg class="progress-ring" width="100" height="100">
+                        <circle class="progress-ring-circle" stroke="#7c3aed" stroke-width="6" fill="transparent" r="44" cx="50" cy="50"/>
+                    </svg>
+                    <div class="progress-count" id="progressCount">0/10</div>
+                </div>
+                <div class="progress-percent" id="progressPercent">0%</div>
+            </div>
+            <div class="progress-keys">
+                <div class="keys-list" id="keysList"></div>
+            </div>
+            <div class="progress-hint">
+                <i class="fas fa-lightbulb"></i>
+                <span>Explorez chaque section pour trouver les clés cachées</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Header -->
+    <header class="topbar">
+        <div class="logo-container">
+            <div class="logo" id="logo">
+                <span class="logo-text">N2I</span>
+                <span class="logo-subtitle">Challenge</span>
+            </div>
+            <div class="title">Secret Snake — Trouvez les 10 clés cachées !</div>
+        </div>
+        
+        <div class="header-controls">
+            <div class="key-hint" id="keyHint">
+                <span class="key-label">Clés:</span>
+                <span class="key-display" id="foundKeysCount">0/10</span>
+            </div>
+            <button class="hint-btn" id="hintBtn" aria-label="Obtenir un indice">
+                <i class="fas fa-question"></i>
+            </button>
+            <!-- Dump Key Button -->
+            <button class="dump-key-btn" id="dumpKeyBtn">
+                <i class="fas fa-play-circle"></i>
+                <span>Commencer le Jeu</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+        <div id="heroSection" class="hidden">
+            <section class="hero">
+                <div class="hero-content">
+                    <h1 class="hero-title">
+                        <span class="title-gradient">Secret Snake Challenge</span>
+                        <span class="title-sub">Un défi interactif proposé par N2I</span>
+                    </h1>
+                    <p class="hero-description">
+                        Bienvenue dans le défi Secret Snake, une expérience interactive créée pour tester vos compétences en résolution d'énigmes. 
+                        Le jeu classique Snake est caché derrière une série de défis que vous devez surmonter. 
+                        <strong>Explorez chaque section</strong> pour découvrir les 10 clés secrètes nécessaires pour débloquer le jeu.
+                    </p>
+                    
+                    <div class="hero-stats">
+                        <div class="stat-card stat-fixed">
+                            <div class="stat-icon">
+                                <i class="fas fa-key"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-value" id="foundKeysStat">0</div>
+                                <div class="stat-label">Clés Trouvées</div>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-fixed">
+                            <div class="stat-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-value" id="timeSpent">00:00</div>
+                                <div class="stat-label">Temps écoulé</div>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-fixed">
+                            <div class="stat-icon">
+                                <i class="fas fa-puzzle-piece"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-value">10</div>
+                                <div class="stat-label">Défis Totaux</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Code Entry Section - Always Visible -->
+                    <div class="code-entry-section">
+                        <div class="code-entry-header">
+                            <i class="fas fa-keyboard"></i>
+                            <h3>Entrer le Code Secret</h3>
+                        </div>
+                        <p class="code-entry-description">
+                            Si vous connaissez déjà la séquence secrète, vous pouvez l'entrer directement ici :
+                        </p>
+                        <div class="manual-code-input">
+                            <div class="manual-sequence" id="manualSequence">
+                                <div class="manual-slot" data-index="0">?</div>
+                                <div class="manual-slot" data-index="1">?</div>
+                                <div class="manual-slot" data-index="2">?</div>
+                                <div class="manual-slot" data-index="3">?</div>
+                                <div class="manual-slot" data-index="4">?</div>
+                                <div class="manual-slot" data-index="5">?</div>
+                                <div class="manual-slot" data-index="6">?</div>
+                                <div class="manual-slot" data-index="7">?</div>
+                                <div class="manual-slot" data-index="8">?</div>
+                                <div class="manual-slot" data-index="9">?</div>
+                            </div>
+                            <div class="manual-input-hint">
+                                Utilisez les touches fléchées, chiffres et lettres sur votre clavier
+                            </div>
+                            <button class="primary-btn manual-unlock-btn" id="manualUnlockBtn">
+                                <i class="fas fa-unlock"></i>
+                                <span>Débloquer le Jeu</span>
+                            </button>
+                            <div class="manual-code-reset" id="manualCodeReset">
+                                <i class="fas fa-undo"></i> Réinitialiser
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="actions">
+                        <div class="code-progress-full">
+                            <div class="progress-header">
+                                <h3><i class="fas fa-key"></i> Progression de la Quête</h3>
+                                <div class="progress-stats" id="progressStats">0 clés trouvées sur 10</div>
+                            </div>
+                            <div class="progress-bar-full">
+                                <div class="progress-fill-full" id="progressFillFull"></div>
+                            </div>
+                            <div class="keys-container" id="keysContainer"></div>
+                        </div>
+                        
+                        <div class="unlock-section hidden" id="unlockSection">
+                            <div class="unlock-header">
+                                <i class="fas fa-trophy"></i>
+                                <h3>Félicitations ! Toutes les clés sont trouvées</h3>
+                            </div>
+                            <p class="unlock-message">Bravo explorateur ! Maintenant, entrez la séquence secrète dans le bon ordre pour débloquer le jeu :</p>
+                            <div class="code-input-section">
+                                <div class="code-sequence" id="codeSequence">
+                                    <div class="code-slot" data-index="0">?</div>
+                                    <div class="code-slot" data-index="1">?</div>
+                                    <div class="code-slot" data-index="2">?</div>
+                                    <div class="code-slot" data-index="3">?</div>
+                                    <div class="code-slot" data-index="4">?</div>
+                                    <div class="code-slot" data-index="5">?</div>
+                                    <div class="code-slot" data-index="6">?</div>
+                                    <div class="code-slot" data-index="7">?</div>
+                                    <div class="code-slot" data-index="8">?</div>
+                                    <div class="code-slot" data-index="9">?</div>
+                                </div>
+                                <div class="input-hint">Utilisez les touches fléchées, chiffres et lettres sur votre clavier</div>
+                                <button class="primary-btn unlock-btn" id="unlockBtn">
+                                    <i class="fas fa-unlock"></i>
+                                    <span>Débloquer le Jeu Secret</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="hero-visual">
+                    <div class="snake-preview">
+                        <div class="snake-cell head"></div>
+                        <div class="snake-cell"></div>
+                        <div class="snake-cell"></div>
+                        <div class="snake-cell"></div>
+                        <div class="food-cell"></div>
+                        <div class="preview-label">Jeu Secret Snake</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <!-- Instructions Section -->
+        <section class="instructions">
+            <h2><i class="fas fa-info-circle"></i> Comment Jouer</h2>
+            <div class="instructions-grid">
+                <div class="instruction-card">
+                    <div class="instruction-icon">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <h3>Trouvez les Clés</h3>
+                    <p>Explorez chaque section de la page. Les 10 clés sont cachées dans des endroits inattendus.</p>
+                </div>
+                <div class="instruction-card">
+                    <div class="instruction-icon">
+                        <i class="fas fa-puzzle-piece"></i>
+                    </div>
+                    <h3>Résolvez les Énigmes</h3>
+                    <p>Certaines clés nécessitent de résoudre de petits défis ou énigmes interactives.</p>
+                </div>
+                <div class="instruction-card">
+                    <div class="instruction-icon">
+                        <i class="fas fa-keyboard"></i>
+                    </div>
+                    <h3>Entrez le Code</h3>
+                    <p>Une fois toutes les clés trouvées, entrez-les dans le bon ordre pour débloquer le jeu.</p>
+                </div>
+                <div class="instruction-card">
+                    <div class="instruction-icon">
+                        <i class="fas fa-gamepad"></i>
+                    </div>
+                    <h3>Jouez au Snake</h3>
+                    <p>Profitez du jeu Snake avec des graphismes modernes et des fonctionnalités exclusives.</p>
+                </div>
+            </div>
+            
+            <div class="instructions-text">
+                <h3>Détails du Jeu</h3>
+                <ul class="instruction-list">
+                    <li><i class="fas fa-key"></i> Le jeu est caché — trouvez les <span class="highlight-text">10 clés secrètes</span> pour le débloquer</li>
+                    <li><i class="fas fa-gamepad"></i> Utilisez les flèches ou ZQSD pour déplacer le serpent</li>
+                    <li><i class="fas fa-trophy"></i> Mangez la nourriture rouge pour grandir et augmenter votre score</li>
+                    <li><i class="fas fa-star"></i> Évitez les murs et ne vous mordez pas la queue !</li>
+                    <li><i class="fas fa-history"></i> Le jeu Snake original a été créé en 1976</li>
+                </ul>
+            </div>
+        </section>
+        
+        <!-- Mini-Game Section for Key 6 -->
+        <section class="mini-game-section">
+            <h2><i class="fas fa-gamepad"></i> Mini-Jeu: Mémoire des Symboles</h2>
+            <p class="section-description">Mémorisez la séquence de symboles qui va s'afficher, puis reproduisez-la dans le bon ordre. Réussissez pour obtenir une clé secrète !</p>
+            
+            <div class="mini-game-container">
+                <div class="game-info">
+                    <div class="game-stats">
+                        <div class="stat">
+                            <div class="stat-label">Niveau</div>
+                            <div class="stat-value" id="gameLevel">1</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Tentatives</div>
+                            <div class="stat-value" id="gameAttempts">0</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Score</div>
+                            <div class="stat-value" id="gameScore">0</div>
+                        </div>
+                    </div>
+                    
+                    <div class="game-controls">
+                        <button class="game-btn" id="startGameBtn">
+                            <i class="fas fa-play"></i>
+                            <span>Démarrer le Mini-Jeu</span>
+                        </button>
+                        <button class="game-btn secondary" id="resetGameBtn">
+                            <i class="fas fa-redo"></i>
+                            <span>Recommencer</span>
+                        </button>
+                    </div>
+                    
+                    <div class="game-instructions">
+                        <h4><i class="fas fa-info-circle"></i> Instructions</h4>
+                        <p>Observez la séquence qui va s'afficher, puis cliquez sur les symboles dans le même ordre. Chaque niveau ajoute un symbole supplémentaire.</p>
+                    </div>
+                </div>
+                
+                <div class="game-board">
+                    <div class="symbols-grid" id="symbolsGrid">
+                        <!-- Symbols will be generated by JavaScript -->
+                    </div>
+                    <div class="game-status" id="gameStatus">
+                        <i class="fas fa-hourglass-start"></i>
+                        <span>Prêt à jouer ! Cliquez sur "Démarrer le Mini-Jeu"</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Features Section -->
+        <section class="features">
+            <h2><i class="fas fa-star"></i> Fonctionnalités Exclusives</h2>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-eye-slash"></i>
+                    </div>
+                    <h3>Chasse aux Clés</h3>
+                    <p>10 clés sont cachées dans cette page. Certaines sont visibles, d'autres nécessitent une interaction.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-palette"></i>
+                    </div>
+                    <h3>Graphismes Modernes</h3>
+                    <p>Interface futuriste avec effets visuels et animations fluides pour une expérience immersive.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <h3>Gameplay Dynamique</h3>
+                    <p>Contrôles réactifs, difficulté progressive et effets sonores pour un jeu captivant.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-music"></i>
+                    </div>
+                    <h3>Effets Sonores</h3>
+                    <p>Ambiance sonore immersive et effets audio pour chaque interaction importante.</p>
+                </div>
+            </div>
+            
+            <div class="decorative-section">
+                <div class="decoration">
+                    <i class="fas fa-gamepad"></i>
+                    <div class="decoration-text">Jeu Secret</div>
+                    <div class="decoration-subtext">Débloquez-moi !</div>
+                </div>
+                <div class="decoration-hint">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>Certains éléments peuvent avoir des interactions cachées</span>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Easter Egg Section for Key 10 -->
+        <section class="easter-egg-section">
+            <h2><i class="fas fa-user-secret"></i> Zone Mystère</h2>
+            <p class="section-description">Cette section semble ordinaire... mais les apparences sont parfois trompeuses. Explorez attentivement !</p>
+            
+            <div class="easter-egg-container">
+                <div class="egg-hint">
+                    <i class="fas fa-question-circle"></i>
+                    <p>Parfois, il faut essayer plusieurs fois pour découvrir ce qui est caché...</p>
+                </div>
+                
+                <div class="egg-game">
+                    <div class="egg-instructions">
+                        <h4>Jeu du Code Secret</h4>
+                        <p>Entrez le code secret à 4 chiffres. Vous avez 5 tentatives. Indice: pensez à l'année de création du jeu Snake.</p>
+                    </div>
+                    
+                    <div class="egg-input">
+                        <div class="code-display">
+                            <div class="code-digit" id="eggDigit1">_</div>
+                            <div class="code-digit" id="eggDigit2">_</div>
+                            <div class="code-digit" id="eggDigit3">_</div>
+                            <div class="code-digit" id="eggDigit4">_</div>
+                        </div>
+                        <div class="number-pad">
+                            <button class="num-btn" data-digit="1">1</button>
+                            <button class="num-btn" data-digit="2">2</button>
+                            <button class="num-btn" data-digit="3">3</button>
+                            <button class="num-btn" data-digit="4">4</button>
+                            <button class="num-btn" data-digit="5">5</button>
+                            <button class="num-btn" data-digit="6">6</button>
+                            <button class="num-btn" data-digit="7">7</button>
+                            <button class="num-btn" data-digit="8">8</button>
+                            <button class="num-btn" data-digit="9">9</button>
+                            <button class="num-btn" data-digit="0">0</button>
+                            <button class="num-btn clear"><i class="fas fa-backspace"></i></button>
+                            <button class="num-btn submit"><i class="fas fa-check"></i></button>
+                        </div>
+                        <div class="egg-attempts">
+                            <div class="attempts-label">Tentatives restantes:</div>
+                            <div class="attempts-value" id="eggAttempts">5</div>
+                        </div>
+                        <div class="egg-feedback" id="eggFeedback"></div>
+                    </div>
+                </div>
+                
+                <div class="egg-clue">
+                    <h4><i class="fas fa-search"></i> Indice</h4>
+                    <p>Le code est composé de 4 chiffres. Pensez à l'année de création du jeu Snake original...</p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- About Section -->
+        <section class="about-section">
+            <h2><i class="fas fa-history"></i> À Propos du Challenge</h2>
+            <div class="about-content">
+                <div class="about-text">
+                    <h3>Le Défi N2I</h3>
+                    <p>Ce défi interactif a été créé par N2I pour tester votre sens de l'observation et votre persévérance. Le jeu Snake classique est caché derrière une série d'énigmes qui vous feront explorer chaque recoin de cette page.</p>
+                    <p>Le célèbre jeu Snake a été créé en 1976 et est devenu un classique des jeux vidéo. Cette version secrète rend hommage à ce jeu emblématique tout en ajoutant des fonctionnalités modernes et des défis interactifs.</p>
+                    <p>Le défi Secret Snake est une expérience unique qui combine exploration, résolution d'énigmes et gameplay classique. Chaque clé que vous trouvez vous rapproche de la révélation du jeu final.</p>
+                    <p>Pour toute question ou information concernant ce défi, vous pouvez contacter : <strong class="email-text">n2i@autocut.com</strong></p>
+                </div>
+                <div class="about-image">
+                    <div class="image-placeholder">
+                        <i class="fas fa-snake"></i>
+                        <div class="image-text">Snake Edition</div>
+                        <div class="image-subtext">1976 - 2023</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4><i class="fas fa-info-circle"></i> Information</h4>
+                    <p>Challenge N2I - Secret Snake</p>
+                    <p>Version 3.0 - Édition Spéciale</p>
+                    <p>© 2023 Tous droits réservés</p>
+                </div>
+                <div class="footer-section">
+                    <h4><i class="fas fa-envelope"></i> Contact</h4>
+                    <p>Pour toute information :</p>
+                    <p class="email-address">n2i@autocut.com</p>
+                    <p>Défi proposé par N2I</p>
+                </div>
+                <div class="footer-section">
+                    <h4><i class="fas fa-gamepad"></i> Jeu</h4>
+                    <p>Snake Secret Edition</p>
+                    <p>10 clés à découvrir</p>
+                    <p>Graphismes modernes</p>
+                </div>
+                <div class="footer-section">
+                    <h4><i class="fas fa-share-alt"></i> Partager</h4>
+                    <div class="social-icons">
+                        <button class="social-btn"><i class="fab fa-twitter"></i></button>
+                        <button class="social-btn"><i class="fab fa-facebook"></i></button>
+                        <button class="social-btn"><i class="fab fa-linkedin"></i></button>
+                        <button class="social-btn"><i class="fas fa-envelope"></i></button>
+                    </div>
+                    <p>Défiez vos amis !</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>Développé avec <i class="fas fa-heart"></i> pour le Challenge N2I</p>
+                <p class="footer-note">Le jeu Snake est un classique du jeu vidéo réinventé pour cette expérience interactive</p>
+            </div>
+        </footer>
+    </main>
+    
+    <!-- Modal / Game container (hidden by default) -->
+    <div id="gameModal" class="modal" aria-hidden="true">
+        <div class="modal-overlay" id="modalOverlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-gamepad"></i> Secret Snake - Jeu Débloqué !</h2>
+                <button class="close-btn" id="closeBtn" aria-label="Fermer">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="game-container">
+                <div class="game-ui">
+                    <div class="score-display">
+                        <div class="score-label">Score</div>
+                        <div class="score-value" id="score">0</div>
+                    </div>
+                    <div class="high-score-display">
+                        <div class="score-label">Meilleur Score</div>
+                        <div class="score-value" id="highScore">0</div>
+                    </div>
+                    <div class="game-controls">
+                        <button id="pauseBtn" class="control-btn">
+                            <i class="fas fa-pause"></i> Pause
+                        </button>
+                        <button id="restartBtn" class="control-btn">
+                            <i class="fas fa-redo"></i> Recommencer
+                        </button>
+                        <button id="soundToggle" class="control-btn">
+                            <i class="fas fa-volume-up"></i> Son
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="game-canvas-container">
+                    <canvas id="gameCanvas" width="800" height="500"></canvas>
+                    <div id="gameOverlay" class="game-overlay hidden">
+                        <div class="game-overlay-content">
+                            <h3>GAME OVER</h3>
+                            <div class="final-score">Score: <span id="finalScore">0</span></div>
+                            <div class="best-score">Meilleur Score: <span id="finalBestScore">0</span></div>
+                            <button id="playAgainBtn" class="play-again-btn">
+                                <i class="fas fa-redo"></i> Rejouer
+                            </button>
+                            <button id="quitBtn" class="quit-btn">
+                                <i class="fas fa-times"></i> Quitter
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="controls-info">
+                    <div class="controls-title"><i class="fas fa-keyboard"></i> Contrôles</div>
+                    <div class="controls-buttons">
+                        <div class="control-group">
+                            <kbd>↑</kbd>
+                            <kbd>↓</kbd>
+                            <kbd>←</kbd>
+                            <kbd>→</kbd>
+                        </div>
+                        <div class="control-divider">ou</div>
+                        <div class="control-group">
+                            <kbd>Z</kbd>
+                            <kbd>S</kbd>
+                            <kbd>Q</kbd>
+                            <kbd>D</kbd>
+                        </div>
+                    </div>
+                    <div class="game-tip">
+                        <i class="fas fa-lightbulb"></i> Mangez la nourriture rouge, évitez les murs bleus et attrapez les power-ups verts !
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast notification -->
+    <div id="toast" class="toast">
+        <div class="toast-content">
+            <i class="fas fa-key"></i>
+            <span class="toast-text" id="toastText">Clé trouvée !</span>
+        </div>
+    </div>
+    
+    <!-- Key found animation -->
+    <div id="keyFoundAnimation" class="key-found-animation">
+        <div class="key-animation-content">
+            <div class="key-animation-icon">🔑</div>
+            <div class="key-animation-text" id="keyAnimationText">Clé découverte !</div>
+        </div>
+    </div>
+    
+    <!-- Dump Key Message -->
+    <div id="dumpKeyMessage" class="dump-key-message">
+        <div class="dump-message-content">
+            <div class="dump-message-icon">
+                <i class="fas fa-grin-beam-sweat"></i>
+            </div>
+            <div class="dump-message-text">
+                <h3>Le jeu est caché !</h3>
+                <p>Le Snake secret n'est pas accessible directement ! Tu dois d'abord trouver les 10 clés secrètes cachées sur cette page.</p>
+                <p>Explore chaque section, résous les énigmes et trouve toutes les clés pour débloquer le vrai jeu !</p>
+            </div>
+            <button class="dump-close-btn" id="dumpCloseBtn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+    
+    <script>
+        // Game Variables
+        let foundKeys = [];
+        let allKeysFound = false;
+        const SECRET_CODE = ['↑', '↑', '↓', '↓', '←', '→', '←', '→', '7', '6'];
+        let enteredCode = [];
+        let manualEnteredCode = [];
+        let gameRunning = false;
+        let gamePaused = false;
+        let score = 0;
+        let highScore = localStorage.getItem('snakeHighScore') || 0;
+        let snake = [];
+        let food = {};
+        let powerUps = [];
+        let walls = [];
+        let direction = { x: 1, y: 0 };
+        let nextDirection = { x: 1, y: 0 };
+        let gameLoopId = null;
+        let gridSize = 20;
+        let canvas, ctx;
+        let startTime = Date.now();
+        let elapsedTime = 0;
+        let timeInterval = null;
+
+        // Mini-game variables
+        let memoryGameActive = false;
+        let memorySequence = [];
+        let playerSequence = [];
+        let memoryLevel = 1;
+        let memoryAttempts = 0;
+        let memoryScore = 0;
+        let memoryGameWon = false;
+        let symbols = ['⭐', '🎮', '🔑', '🎯', '⚡', '🌟', '🎨', '🏆', '💎', '🔮'];
+
+        // Easter egg variables
+        let eggCode = '';
+        let eggAttempts = 5;
+        let eggCodeCorrect = '1976';
+
+        // DOM Elements
+        const floatingProgress = document.getElementById('floatingProgress');
+        const progressCount = document.getElementById('progressCount');
+        const progressPercent = document.getElementById('progressPercent');
+        const progressFillFull = document.getElementById('progressFillFull');
+        const progressStats = document.getElementById('progressStats');
+        const foundKeysCount = document.getElementById('foundKeysCount');
+        const foundKeysStat = document.getElementById('foundKeysStat');
+        const keysList = document.getElementById('keysList');
+        const keysContainer = document.getElementById('keysContainer');
+        const unlockSection = document.getElementById('unlockSection');
+        const codeSequence = document.querySelectorAll('#codeSequence .code-slot');
+        const unlockBtn = document.getElementById('unlockBtn');
+        const gameModal = document.getElementById('gameModal');
+        const closeBtn = document.getElementById('closeBtn');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const scoreDisplay = document.getElementById('score');
+        const highScoreDisplay = document.getElementById('highScore');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const soundToggle = document.getElementById('soundToggle');
+        const toast = document.getElementById('toast');
+        const toastText = document.getElementById('toastText');
+        const keyFoundAnimation = document.getElementById('keyFoundAnimation');
+        const keyAnimationText = document.getElementById('keyAnimationText');
+        const hintBtn = document.getElementById('hintBtn');
+        const dumpKeyBtn = document.getElementById('dumpKeyBtn');
+        const dumpKeyMessage = document.getElementById('dumpKeyMessage');
+        const dumpCloseBtn = document.getElementById('dumpCloseBtn');
+        const progressToggle = document.getElementById('progressToggle');
+        const timeSpent = document.getElementById('timeSpent');
+        const heroSection = document.getElementById('heroSection');
+        const gameOverlay = document.getElementById('gameOverlay');
+        const finalScore = document.getElementById('finalScore');
+        const finalBestScore = document.getElementById('finalBestScore');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+        const quitBtn = document.getElementById('quitBtn');
+
+        // Manual code entry elements
+        const manualSequence = document.querySelectorAll('#manualSequence .manual-slot');
+        const manualUnlockBtn = document.getElementById('manualUnlockBtn');
+        const manualCodeReset = document.getElementById('manualCodeReset');
+
+        // Mini-game elements
+        const startGameBtn = document.getElementById('startGameBtn');
+        const resetGameBtn = document.getElementById('resetGameBtn');
+        const symbolsGrid = document.getElementById('symbolsGrid');
+        const gameStatus = document.getElementById('gameStatus');
+        const gameLevel = document.getElementById('gameLevel');
+        const gameAttempts = document.getElementById('gameAttempts');
+        const gameScore = document.getElementById('gameScore');
+
+        // Easter egg elements
+        const eggDigits = [
+            document.getElementById('eggDigit1'),
+            document.getElementById('eggDigit2'),
+            document.getElementById('eggDigit3'),
+            document.getElementById('eggDigit4')
+        ];
+        const eggAttemptsDisplay = document.getElementById('eggAttempts');
+        const eggFeedback = document.getElementById('eggFeedback');
+
+        // Initialize game
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize canvas
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            
+            // Set high score
+            highScoreDisplay.textContent = highScore;
+            
+            // Create particles background
+            createParticles();
+            
+            // Initialize keys list
+            initializeKeysList();
+            initializeKeysContainer();
+            
+            // Start time counter
+            startTimeCounter();
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Initialize mini-game
+            initializeMemoryGame();
+            
+            // Initialize easter egg game
+            initializeEasterEggGame();
+            
+            // Update progress
+            updateProgress();
+        });
+
+        // Create particles for background
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            const particleCount = 80;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                
+                const x = Math.random() * 100;
+                const y = Math.random() * 100;
+                const size = Math.random() * 4 + 1;
+                const delay = Math.random() * 5;
+                const duration = Math.random() * 15 + 15;
+                
+                particle.style.left = `${x}%`;
+                particle.style.top = `${y}%`;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.animationDelay = `${delay}s`;
+                particle.style.animationDuration = `${duration}s`;
+                
+                const colors = ['#7c3aed', '#a78bfa', '#10b981', '#3b82f6', '#f59e0b'];
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.background = color;
+                
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // Start time counter
+        function startTimeCounter() {
+            timeInterval = setInterval(() => {
+                elapsedTime = Date.now() - startTime;
+                const minutes = Math.floor(elapsedTime / 60000);
+                const seconds = Math.floor((elapsedTime % 60000) / 1000);
+                timeSpent.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        // Initialize keys list in floating progress
+        function initializeKeysList() {
+            keysList.innerHTML = '';
+            
+            SECRET_CODE.forEach((key, index) => {
+                const keyIndicator = document.createElement('div');
+                keyIndicator.classList.add('key-indicator', 'missing');
+                keyIndicator.textContent = '?';
+                keyIndicator.dataset.index = index;
+                keyIndicator.dataset.key = key;
+                keysList.appendChild(keyIndicator);
+            });
+        }
+
+        // Initialize keys container in main progress section
+        function initializeKeysContainer() {
+            keysContainer.innerHTML = '';
+            
+            SECRET_CODE.forEach((key, index) => {
+                const keyItem = document.createElement('div');
+                keyItem.classList.add('key-item');
+                keyItem.dataset.key = key;
+                keyItem.dataset.index = index;
+                
+                keyItem.innerHTML = `
+                    <div class="key-icon">?</div>
+                    <div class="key-label">Clé ${index + 1}</div>
+                    <div class="key-status"><i class="fas fa-lock"></i></div>
+                `;
+                
+                keysContainer.appendChild(keyItem);
+            });
+        }
+
+        // Get human-readable label for a key
+        function getKeyLabel(key) {
+            switch(key) {
+                case '↑': return 'Flèche Haut';
+                case '↓': return 'Flèche Bas';
+                case '←': return 'Flèche Gauche';
+                case '→': return 'Flèche Droite';
+                case '7': return 'Chiffre 7';
+                case '6': return 'Chiffre 6';
+                default: return key;
+            }
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            // Keyboard events for code entry
+            document.addEventListener('keydown', handleKeyEntry);
+            
+            // Manual code entry events
+            manualUnlockBtn.addEventListener('click', checkManualCode);
+            manualCodeReset.addEventListener('click', resetManualCode);
+            
+            // Unlock button
+            unlockBtn.addEventListener('click', checkCode);
+            
+            // Modal controls
+            closeBtn.addEventListener('click', closeGame);
+            modalOverlay.addEventListener('click', closeGame);
+            
+            // Game controls
+            pauseBtn.addEventListener('click', togglePause);
+            restartBtn.addEventListener('click', restartGame);
+            soundToggle.addEventListener('click', toggleSound);
+            
+            // Game overlay controls
+            playAgainBtn.addEventListener('click', restartGame);
+            quitBtn.addEventListener('click', closeGame);
+            
+            // Hint button
+            hintBtn.addEventListener('click', showHint);
+            
+            // Dump key button
+            dumpKeyBtn.addEventListener('click', showDumpMessage);
+            dumpCloseBtn.addEventListener('click', () => {
+                dumpKeyMessage.classList.remove('active');
+                // Show hero section and scroll to top
+                heroSection.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            
+            // Progress toggle
+            progressToggle.addEventListener('click', () => {
+                floatingProgress.classList.toggle('collapsed');
+                progressToggle.textContent = floatingProgress.classList.contains('collapsed') ? '+' : '−';
+            });
+            
+            // Key 1: Click on logo N2I (first ↑)
+            document.getElementById('logo').addEventListener('click', function() {
+                if (!foundKeys.includes('↑')) {
+                    // Check if we already have the first ↑
+                    const upKeys = foundKeys.filter(k => k === '↑');
+                    if (upKeys.length < 2) {
+                        findKey('↑', null);
+                    }
+                }
+            });
+            
+            // Key 2: Click on "Jeu Secret Snake" text (second ↑)
+            document.querySelector('.preview-label').addEventListener('click', function() {
+                if (!foundKeys.includes('↑')) {
+                    // Check if we already have the first ↑
+                    const upKeys = foundKeys.filter(k => k === '↑');
+                    if (upKeys.length < 2) {
+                        findKey('↑', null);
+                    }
+                }
+            });
+            
+            // Key 3: Click on first instruction card (first ↓)
+            document.querySelector('.instruction-card:nth-child(1)').addEventListener('click', function() {
+                if (!foundKeys.includes('↓')) {
+                    // Check if we already have the first ↓
+                    const downKeys = foundKeys.filter(k => k === '↓');
+                    if (downKeys.length < 2) {
+                        findKey('↓', null);
+                    }
+                }
+            });
+            
+            // Key 4: Click on email in footer (second ↓)
+            document.querySelector('.email-address').addEventListener('click', function() {
+                if (!foundKeys.includes('↓')) {
+                    // Check if we already have the first ↓
+                    const downKeys = foundKeys.filter(k => k === '↓');
+                    if (downKeys.length < 2) {
+                        findKey('↓', null);
+                    }
+                }
+            });
+            
+            // Key 5: Click on the title (first ←)
+            document.querySelector('.title-gradient').addEventListener('click', function() {
+                if (!foundKeys.includes('←')) {
+                    // Check if we already have the first ←
+                    const leftKeys = foundKeys.filter(k => k === '←');
+                    if (leftKeys.length < 2) {
+                        findKey('←', null);
+                    }
+                }
+            });
+            
+            // Key 7: Click on first feature card icon (second ←)
+            document.querySelector('.feature-card:nth-child(1) .feature-icon').addEventListener('click', function() {
+                if (!foundKeys.includes('←')) {
+                    // Check if we already have the first ←
+                    const leftKeys = foundKeys.filter(k => k === '←');
+                    if (leftKeys.length < 2) {
+                        findKey('←', null);
+                    }
+                }
+            });
+            
+            // Key 8: Click on music icon in feature card (first →)
+            document.querySelector('.feature-card:nth-child(4) .feature-icon').addEventListener('click', function() {
+                if (!foundKeys.includes('→')) {
+                    // Check if we already have the first →
+                    const rightKeys = foundKeys.filter(k => k === '→');
+                    if (rightKeys.length < 2) {
+                        findKey('→', null);
+                    }
+                }
+            });
+            
+            // Key 9: Double click on gamepad decoration (7)
+            document.querySelector('.decoration').addEventListener('dblclick', function() {
+                if (!foundKeys.includes('7')) {
+                    findKey('7', null);
+                }
+            });
+            
+            // Email text in about section
+            document.querySelector('.email-text').addEventListener('click', function() {
+                // Just for visual feedback, not a key
+                showToast("Contactez-nous à n2i@autocut.com");
+            });
+        }
+
+        // Find a key
+        function findKey(key, element) {
+            if (foundKeys.includes(key)) {
+                // Check if we need a second instance of this key
+                const keyCount = foundKeys.filter(k => k === key).length;
+                const neededCount = SECRET_CODE.filter(k => k === key).length;
+                
+                if (keyCount >= neededCount) {
+                    showToast(`Vous avez déjà trouvé toutes les clés "${key}"`);
+                    return;
+                }
+            }
+            
+            // Add to found keys
+            foundKeys.push(key);
+            
+            // Show animation
+            showKeyFoundAnimation(key);
+            
+            // Update UI
+            updateProgress();
+            
+            // Check if all keys are found
+            if (foundKeys.length === 10) {
+                allKeysFound = true;
+                setTimeout(() => {
+                    showToast("Félicitations ! Vous avez trouvé toutes les clés");
+                    setTimeout(() => {
+                        // Scroll to top
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        // Show unlock section
+                        unlockSection.classList.remove('hidden');
+                    }, 1000);
+                }, 1500);
+            }
+        }
+
+        // Update progress UI
+        function updateProgress() {
+            const progress = (foundKeys.length / 10) * 100;
+            
+            // Update progress bar
+            progressFillFull.style.width = `${progress}%`;
+            
+            // Update progress circle
+            const circle = document.querySelector('.progress-ring-circle');
+            const circumference = 2 * Math.PI * 44;
+            const offset = circumference - (progress / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+            
+            // Update counts
+            progressCount.textContent = `${foundKeys.length}/10`;
+            progressPercent.textContent = `${Math.round(progress)}%`;
+            progressStats.textContent = `${foundKeys.length} clés trouvées sur 10`;
+            foundKeysCount.textContent = `${foundKeys.length}/10`;
+            foundKeysStat.textContent = foundKeys.length;
+            
+            // Update key indicators
+            const keyIndicators = document.querySelectorAll('.key-indicator');
+            keyIndicators.forEach((indicator, index) => {
+                const key = SECRET_CODE[index];
+                const keyCount = foundKeys.filter(k => k === key).length;
+                
+                // Check if this specific instance of the key is found
+                let isFound = false;
+                let foundCount = 0;
+                
+                for (let i = 0; i <= index; i++) {
+                    if (SECRET_CODE[i] === key) {
+                        foundCount++;
+                        if (i === index) {
+                            isFound = foundCount <= keyCount;
+                        }
+                    }
+                }
+                
+                if (isFound) {
+                    indicator.classList.remove('missing');
+                    indicator.classList.add('found');
+                    indicator.textContent = key;
+                } else {
+                    indicator.classList.remove('found');
+                    indicator.classList.add('missing');
+                    indicator.textContent = '?';
+                }
+            });
+            
+            // Update key items
+            const keyItems = document.querySelectorAll('.key-item');
+            keyItems.forEach((item, index) => {
+                const key = SECRET_CODE[index];
+                const keyCount = foundKeys.filter(k => k === key).length;
+                
+                // Check if this specific instance of the key is found
+                let isFound = false;
+                let foundCount = 0;
+                
+                for (let i = 0; i <= index; i++) {
+                    if (SECRET_CODE[i] === key) {
+                        foundCount++;
+                        if (i === index) {
+                            isFound = foundCount <= keyCount;
+                        }
+                    }
+                }
+                
+                if (isFound) {
+                    item.classList.add('found');
+                    const icon = item.querySelector('.key-icon');
+                    const status = item.querySelector('.key-status');
+                    icon.textContent = key;
+                    icon.style.background = 'linear-gradient(135deg, var(--accent), #6d28d9)';
+                    icon.style.color = 'white';
+                    icon.style.boxShadow = '0 5px 20px rgba(124, 58, 237, 0.4)';
+                    status.innerHTML = '<i class="fas fa-check"></i>';
+                    status.style.color = 'var(--success)';
+                }
+            });
+        }
+
+        // Show key found animation
+        function showKeyFoundAnimation(key) {
+            keyAnimationText.textContent = `Clé "${key}" découverte !`;
+            
+            keyFoundAnimation.classList.add('active');
+            
+            setTimeout(() => {
+                keyFoundAnimation.classList.remove('active');
+            }, 2000);
+            
+            // Show toast
+            showToast(`Clé "${key}" trouvée ! (${foundKeys.length}/10)`);
+        }
+
+        // Handle key entry for code
+        function handleKeyEntry(e) {
+            const key = e.key;
+            let displayKey = '';
+            
+            // Convert key to display format
+            switch (key) {
+                case 'ArrowUp':
+                    displayKey = '↑';
+                    break;
+                case 'ArrowDown':
+                    displayKey = '↓';
+                    break;
+                case 'ArrowLeft':
+                    displayKey = '←';
+                    break;
+                case 'ArrowRight':
+                    displayKey = '→';
+                    break;
+                case '7':
+                    displayKey = '7';
+                    break;
+                case '6':
+                    displayKey = '6';
+                    break;
+                default:
+                    return; // Ignore other keys
+            }
+            
+            // Handle manual code entry
+            if (manualEnteredCode.length < 10) {
+                manualEnteredCode.push(displayKey);
+                updateManualCodeDisplay();
+                
+                if (manualEnteredCode.length === 10) {
+                    checkManualCode();
+                }
+            }
+            
+            // Handle auto code entry (when all keys found)
+            if (allKeysFound && enteredCode.length < 10) {
+                enteredCode.push(displayKey);
+                updateCodeDisplay();
+                
+                if (enteredCode.length === 10) {
+                    checkCode();
+                }
+            }
+        }
+
+        // Update manual code display
+        function updateManualCodeDisplay() {
+            manualSequence.forEach((slot, index) => {
+                if (index < manualEnteredCode.length) {
+                    slot.textContent = manualEnteredCode[index];
+                    slot.classList.add('filled');
+                } else {
+                    slot.textContent = '?';
+                    slot.classList.remove('filled', 'correct', 'incorrect');
+                }
+            });
+        }
+
+        // Reset manual code
+        function resetManualCode() {
+            manualEnteredCode = [];
+            updateManualCodeDisplay();
+            showToast("Code manuel réinitialisé");
+        }
+
+        // Check manual code
+        function checkManualCode() {
+            if (manualEnteredCode.length !== 10) {
+                showToast("Vous devez entrer les 10 touches !");
+                return;
+            }
+            
+            // Check if code matches secret code
+            let correct = true;
+            for (let i = 0; i < 10; i++) {
+                if (manualEnteredCode[i] !== SECRET_CODE[i]) {
+                    correct = false;
+                    break;
+                }
+            }
+            
+            if (correct) {
+                // Code is correct!
+                showToast("Code correct ! Débloquage du jeu...");
+                setTimeout(() => {
+                    activateGame();
+                }, 1500);
+            } else {
+                // Code is incorrect
+                showToast("Code incorrect ! Réessayez.");
+                
+                // Flash incorrect slots
+                manualSequence.forEach((slot, index) => {
+                    if (manualEnteredCode[index] !== SECRET_CODE[index]) {
+                        slot.classList.add('incorrect');
+                        
+                        setTimeout(() => {
+                            slot.classList.remove('incorrect');
+                        }, 1000);
+                    }
+                });
+                
+                // Reset after delay
+                setTimeout(() => {
+                    manualEnteredCode = [];
+                    updateManualCodeDisplay();
+                }, 2000);
+            }
+        }
+
+        // Update code display
+        function updateCodeDisplay() {
+            codeSequence.forEach((slot, index) => {
+                if (index < enteredCode.length) {
+                    slot.textContent = enteredCode[index];
+                    slot.classList.add('filled');
+                } else {
+                    slot.textContent = '?';
+                    slot.classList.remove('filled', 'correct', 'incorrect');
+                }
+            });
+        }
+
+        // Check if entered code is correct
+        function checkCode() {
+            if (enteredCode.length !== 10) {
+                showToast("Vous devez entrer les 10 touches !");
+                return;
+            }
+            
+            // Check if code matches secret code
+            let correct = true;
+            for (let i = 0; i < 10; i++) {
+                if (enteredCode[i] !== SECRET_CODE[i]) {
+                    correct = false;
+                    break;
+                }
+            }
+            
+            if (correct) {
+                // Code is correct!
+                showToast("Code correct ! Débloquage du jeu...");
+                setTimeout(() => {
+                    activateGame();
+                }, 1500);
+            } else {
+                // Code is incorrect
+                showToast("Code incorrect ! Réessayez.");
+                
+                // Reset after delay
+                setTimeout(() => {
+                    enteredCode = [];
+                    updateCodeDisplay();
+                }, 2000);
+            }
+        }
+
+        // Activate the game
+        function activateGame() {
+            // Show success animation
+            const unlockHeader = document.querySelector('.unlock-header');
+            if (unlockHeader) {
+                unlockHeader.innerHTML = '<i class="fas fa-check-circle"></i><h3>Jeu débloqué avec succès !</h3>';
+            }
+            
+            // Open game modal after delay
+            setTimeout(() => {
+                gameModal.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+                initializeGame();
+            }, 1000);
+        }
+
+        // Initialize the game
+        function initializeGame() {
+            // Reset game state
+            score = 0;
+            scoreDisplay.textContent = score;
+            direction = { x: 1, y: 0 };
+            nextDirection = { x: 1, y: 0 };
+            gamePaused = false;
+            pauseBtn.innerHTML = '<i class="fas fa-pause"></i> Pause';
+            gameOverlay.classList.add('hidden');
+            
+            // Initialize snake
+            snake = [
+                { x: 10, y: 10 },
+                { x: 9, y: 10 },
+                { x: 8, y: 10 }
+            ];
+            
+            // Create walls
+            createWalls();
+            
+            // Create first food
+            createFood();
+            
+            // Create power-ups
+            powerUps = [];
+            createPowerUp();
+            
+            // Start game loop
+            if (gameLoopId) clearInterval(gameLoopId);
+            gameRunning = true;
+            gameLoopId = setInterval(gameUpdate, 100);
+            
+            // Draw initial state
+            drawGame();
+            
+            // Add keyboard controls for game
+            document.addEventListener('keydown', handleGameControls);
+        }
+
+        // Create walls
+        function createWalls() {
+            walls = [];
+            
+            // Create border walls
+            for (let x = 0; x < canvas.width / gridSize; x++) {
+                walls.push({ x: x, y: 0 });
+                walls.push({ x: x, y: (canvas.height / gridSize) - 1 });
+            }
+            
+            for (let y = 1; y < (canvas.height / gridSize) - 1; y++) {
+                walls.push({ x: 0, y: y });
+                walls.push({ x: (canvas.width / gridSize) - 1, y: y });
+            }
+            
+            // Create inner walls
+            const wallPositions = [
+                { x: 8, y: 8 }, { x: 9, y: 8 }, { x: 10, y: 8 },
+                { x: 8, y: 16 }, { x: 9, y: 16 }, { x: 10, y: 16 },
+                { x: 20, y: 10 }, { x: 20, y: 11 }, { x: 20, y: 12 },
+                { x: 30, y: 10 }, { x: 30, y: 11 }, { x: 30, y: 12 },
+                { x: 15, y: 5 }, { x: 16, y: 5 }, { x: 17, y: 5 },
+                { x: 15, y: 19 }, { x: 16, y: 19 }, { x: 17, y: 19 }
+            ];
+            
+            walls.push(...wallPositions);
+        }
+
+        // Create food at random position
+        function createFood() {
+            let foodOnSnake;
+            let foodOnWall;
+            let foodOnPowerUp;
+            
+            do {
+                foodOnSnake = false;
+                foodOnWall = false;
+                foodOnPowerUp = false;
+                
+                food = {
+                    x: Math.floor(Math.random() * (canvas.width / gridSize - 4)) + 2,
+                    y: Math.floor(Math.random() * (canvas.height / gridSize - 4)) + 2
+                };
+                
+                // Check if food is on snake
+                for (let segment of snake) {
+                    if (segment.x === food.x && segment.y === food.y) {
+                        foodOnSnake = true;
+                        break;
+                    }
+                }
+                
+                // Check if food is on wall
+                for (let wall of walls) {
+                    if (wall.x === food.x && wall.y === food.y) {
+                        foodOnWall = true;
+                        break;
+                    }
+                }
+                
+                // Check if food is on power-up
+                for (let powerUp of powerUps) {
+                    if (powerUp.x === food.x && powerUp.y === food.y) {
+                        foodOnPowerUp = true;
+                        break;
+                    }
+                }
+                
+            } while (foodOnSnake || foodOnWall || foodOnPowerUp);
+        }
+
+        // Create power-up at random position
+        function createPowerUp() {
+            if (powerUps.length >= 2) return;
+            
+            let powerUpOnSnake;
+            let powerUpOnWall;
+            let powerUpOnFood;
+            let powerUpOnOtherPowerUp;
+            
+            do {
+                powerUpOnSnake = false;
+                powerUpOnWall = false;
+                powerUpOnFood = false;
+                powerUpOnOtherPowerUp = false;
+                
+                const powerUp = {
+                    x: Math.floor(Math.random() * (canvas.width / gridSize - 4)) + 2,
+                    y: Math.floor(Math.random() * (canvas.height / gridSize - 4)) + 2,
+                    type: Math.random() > 0.5 ? 'speed' : 'growth'
+                };
+                
+                // Check if power-up is on snake
+                for (let segment of snake) {
+                    if (segment.x === powerUp.x && segment.y === powerUp.y) {
+                        powerUpOnSnake = true;
+                        break;
+                    }
+                }
+                
+                // Check if power-up is on wall
+                for (let wall of walls) {
+                    if (wall.x === powerUp.x && wall.y === powerUp.y) {
+                        powerUpOnWall = true;
+                        break;
+                    }
+                }
+                
+                // Check if power-up is on food
+                if (food.x === powerUp.x && food.y === powerUp.y) {
+                    powerUpOnFood = true;
+                }
+                
+                // Check if power-up is on other power-up
+                for (let existingPowerUp of powerUps) {
+                    if (existingPowerUp.x === powerUp.x && existingPowerUp.y === powerUp.y) {
+                        powerUpOnOtherPowerUp = true;
+                        break;
+                    }
+                }
+                
+                if (!powerUpOnSnake && !powerUpOnWall && !powerUpOnFood && !powerUpOnOtherPowerUp) {
+                    powerUps.push(powerUp);
+                    break;
+                }
+            } while (true);
+        }
+
+        // Main game update loop
+        function gameUpdate() {
+            if (!gameRunning || gamePaused) return;
+            
+            direction = { ...nextDirection };
+            
+            const head = { ...snake[0] };
+            head.x += direction.x;
+            head.y += direction.y;
+            
+            // Check collision with walls
+            for (let wall of walls) {
+                if (head.x === wall.x && head.y === wall.y) {
+                    gameOver();
+                    return;
+                }
+            }
+            
+            // Check collision with self
+            for (let segment of snake) {
+                if (head.x === segment.x && head.y === segment.y) {
+                    gameOver();
+                    return;
+                }
+            }
+            
+            snake.unshift(head);
+            
+            let snakeGrow = false;
+            
+            // Check collision with food
+            if (head.x === food.x && head.y === food.y) {
+                score += 10;
+                scoreDisplay.textContent = score;
+                snakeGrow = true;
+                
+                if (score > highScore) {
+                    highScore = score;
+                    highScoreDisplay.textContent = highScore;
+                    localStorage.setItem('snakeHighScore', highScore);
+                }
+                
+                createFood();
+            }
+            
+            // Check collision with power-ups
+            for (let i = powerUps.length - 1; i >= 0; i--) {
+                const powerUp = powerUps[i];
+                if (head.x === powerUp.x && head.y === powerUp.y) {
+                    if (powerUp.type === 'speed') {
+                        // Speed up the game
+                        clearInterval(gameLoopId);
+                        gameLoopId = setInterval(gameUpdate, 70);
+                        setTimeout(() => {
+                            clearInterval(gameLoopId);
+                            gameLoopId = setInterval(gameUpdate, 100);
+                        }, 5000);
+                        score += 20;
+                    } else if (powerUp.type === 'growth') {
+                        // Add extra growth
+                        snakeGrow = true;
+                        score += 15;
+                    }
+                    
+                    scoreDisplay.textContent = score;
+                    if (score > highScore) {
+                        highScore = score;
+                        highScoreDisplay.textContent = highScore;
+                        localStorage.setItem('snakeHighScore', highScore);
+                    }
+                    
+                    powerUps.splice(i, 1);
+                    createPowerUp();
+                    break;
+                }
+            }
+            
+            if (!snakeGrow) {
+                snake.pop();
+            } else {
+                // Add extra segment for growth
+                const tail = snake[snake.length - 1];
+                snake.push({ ...tail });
+            }
+            
+            // Randomly create new power-up
+            if (Math.random() < 0.02 && powerUps.length < 2) {
+                createPowerUp();
+            }
+            
+            drawGame();
+        }
+
+        // Draw game on canvas
+        function drawGame() {
+            ctx.fillStyle = '#0a0e17';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            drawGrid();
+            
+            // Draw walls
+            ctx.fillStyle = '#3b82f6';
+            ctx.shadowColor = 'rgba(59, 130, 246, 0.5)';
+            ctx.shadowBlur = 10;
+            
+            for (let wall of walls) {
+                ctx.fillRect(
+                    wall.x * gridSize, 
+                    wall.y * gridSize, 
+                    gridSize, 
+                    gridSize
+                );
+                
+                // Add inner detail to walls
+                ctx.fillStyle = '#1d4ed8';
+                ctx.fillRect(
+                    wall.x * gridSize + 2, 
+                    wall.y * gridSize + 2, 
+                    gridSize - 4, 
+                    gridSize - 4
+                );
+                ctx.fillStyle = '#3b82f6';
+            }
+            
+            // Draw snake
+            snake.forEach((segment, index) => {
+                if (index === 0) {
+                    ctx.fillStyle = '#10b981';
+                    ctx.shadowColor = 'rgba(16, 185, 129, 0.5)';
+                } else {
+                    const gradient = ctx.createLinearGradient(
+                        segment.x * gridSize, 
+                        segment.y * gridSize, 
+                        segment.x * gridSize + gridSize, 
+                        segment.y * gridSize + gridSize
+                    );
+                    gradient.addColorStop(0, '#7c3aed');
+                    gradient.addColorStop(1, '#a78bfa');
+                    ctx.fillStyle = gradient;
+                    ctx.shadowColor = 'rgba(124, 58, 237, 0.3)';
+                }
+                
+                ctx.shadowBlur = 15;
+                ctx.fillRect(
+                    segment.x * gridSize + 1, 
+                    segment.y * gridSize + 1, 
+                    gridSize - 2, 
+                    gridSize - 2
+                );
+                
+                if (index === 0) {
+                    // Draw snake head details
+                    ctx.fillStyle = '#34d399';
+                    ctx.beginPath();
+                    ctx.arc(
+                        segment.x * gridSize + gridSize/2,
+                        segment.y * gridSize + gridSize/2,
+                        gridSize/3,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.fill();
+                    
+                    ctx.fillStyle = '#0a0e17';
+                    
+                    let eyeX = segment.x * gridSize + gridSize/3;
+                    let eyeY = segment.y * gridSize + gridSize/3;
+                    
+                    if (direction.x === 1) {
+                        eyeX = segment.x * gridSize + gridSize - gridSize/3;
+                        eyeY = segment.y * gridSize + gridSize/3;
+                    } else if (direction.x === -1) {
+                        eyeX = segment.x * gridSize + gridSize/3;
+                        eyeY = segment.y * gridSize + gridSize/3;
+                    } else if (direction.y === 1) {
+                        eyeX = segment.x * gridSize + gridSize/2;
+                        eyeY = segment.y * gridSize + gridSize - gridSize/3;
+                    } else if (direction.y === -1) {
+                        eyeX = segment.x * gridSize + gridSize/2;
+                        eyeY = segment.y * gridSize + gridSize/3;
+                    }
+                    
+                    ctx.beginPath();
+                    ctx.arc(eyeX, eyeY, gridSize/8, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    if (direction.x === 1 || direction.x === -1) {
+                        ctx.beginPath();
+                        ctx.arc(eyeX, eyeY + gridSize/3, gridSize/8, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(eyeX + gridSize/3, eyeY, gridSize/8, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            });
+            
+            // Draw food
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = 'rgba(239, 68, 68, 0.7)';
+            
+            const foodGradient = ctx.createRadialGradient(
+                food.x * gridSize + gridSize/2,
+                food.y * gridSize + gridSize/2,
+                0,
+                food.x * gridSize + gridSize/2,
+                food.y * gridSize + gridSize/2,
+                gridSize/2
+            );
+            foodGradient.addColorStop(0, '#ef4444');
+            foodGradient.addColorStop(1, '#f87171');
+            
+            ctx.fillStyle = foodGradient;
+            ctx.beginPath();
+            ctx.arc(
+                food.x * gridSize + gridSize/2,
+                food.y * gridSize + gridSize/2,
+                gridSize/2 - 2,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+            
+            // Draw power-ups
+            ctx.shadowBlur = 15;
+            for (let powerUp of powerUps) {
+                if (powerUp.type === 'speed') {
+                    ctx.shadowColor = 'rgba(245, 158, 11, 0.7)';
+                    const speedGradient = ctx.createRadialGradient(
+                        powerUp.x * gridSize + gridSize/2,
+                        powerUp.y * gridSize + gridSize/2,
+                        0,
+                        powerUp.x * gridSize + gridSize/2,
+                        powerUp.y * gridSize + gridSize/2,
+                        gridSize/2
+                    );
+                    speedGradient.addColorStop(0, '#f59e0b');
+                    speedGradient.addColorStop(1, '#fbbf24');
+                    
+                    ctx.fillStyle = speedGradient;
+                    ctx.beginPath();
+                    ctx.arc(
+                        powerUp.x * gridSize + gridSize/2,
+                        powerUp.y * gridSize + gridSize/2,
+                        gridSize/2 - 2,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.fill();
+                    
+                    // Draw lightning bolt inside
+                    ctx.fillStyle = '#0a0e17';
+                    ctx.beginPath();
+                    ctx.moveTo(powerUp.x * gridSize + gridSize/2, powerUp.y * gridSize + gridSize/4);
+                    ctx.lineTo(powerUp.x * gridSize + gridSize/2 - 3, powerUp.y * gridSize + gridSize/2);
+                    ctx.lineTo(powerUp.x * gridSize + gridSize/2, powerUp.y * gridSize + gridSize/2 + 3);
+                    ctx.lineTo(powerUp.x * gridSize + gridSize/2 - 3, powerUp.y * gridSize + gridSize - gridSize/4);
+                    ctx.lineTo(powerUp.x * gridSize + gridSize/2 + 3, powerUp.y * gridSize + gridSize/2);
+                    ctx.lineTo(powerUp.x * gridSize + gridSize/2, powerUp.y * gridSize + gridSize/2 - 3);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (powerUp.type === 'growth') {
+                    ctx.shadowColor = 'rgba(16, 185, 129, 0.7)';
+                    const growthGradient = ctx.createRadialGradient(
+                        powerUp.x * gridSize + gridSize/2,
+                        powerUp.y * gridSize + gridSize/2,
+                        0,
+                        powerUp.x * gridSize + gridSize/2,
+                        powerUp.y * gridSize + gridSize/2,
+                        gridSize/2
+                    );
+                    growthGradient.addColorStop(0, '#10b981');
+                    growthGradient.addColorStop(1, '#34d399');
+                    
+                    ctx.fillStyle = growthGradient;
+                    ctx.beginPath();
+                    ctx.arc(
+                        powerUp.x * gridSize + gridSize/2,
+                        powerUp.y * gridSize + gridSize/2,
+                        gridSize/2 - 2,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.fill();
+                    
+                    // Draw plus sign inside
+                    ctx.fillStyle = '#0a0e17';
+                    ctx.fillRect(
+                        powerUp.x * gridSize + gridSize/2 - 2,
+                        powerUp.y * gridSize + gridSize/4 + 2,
+                        4,
+                        gridSize/2 - 4
+                    );
+                    ctx.fillRect(
+                        powerUp.x * gridSize + gridSize/4 + 2,
+                        powerUp.y * gridSize + gridSize/2 - 2,
+                        gridSize/2 - 4,
+                        4
+                    );
+                }
+            }
+            
+            ctx.shadowBlur = 0;
+        }
+
+        // Draw grid on canvas
+        function drawGrid() {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            
+            for (let x = 0; x <= canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            for (let y = 0; y <= canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+        }
+
+        // Handle game controls
+        function handleGameControls(e) {
+            if (!gameRunning) return;
+            
+            if ([37, 38, 39, 40].includes(e.keyCode)) {
+                e.preventDefault();
+            }
+            
+            switch (e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'z':
+                    if (direction.y === 0) nextDirection = { x: 0, y: -1 };
+                    break;
+                case 'ArrowDown':
+                case 's':
+                    if (direction.y === 0) nextDirection = { x: 0, y: 1 };
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'q':
+                    if (direction.x === 0) nextDirection = { x: -1, y: 0 };
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                    if (direction.x === 0) nextDirection = { x: 1, y: 0 };
+                    break;
+            }
+        }
+
+        // Game over
+        function gameOver() {
+            gameRunning = false;
+            clearInterval(gameLoopId);
+            
+            // Update final scores
+            finalScore.textContent = score;
+            finalBestScore.textContent = highScore;
+            
+            // Show game over overlay
+            setTimeout(() => {
+                gameOverlay.classList.remove('hidden');
+            }, 500);
+        }
+
+        // Toggle pause
+        function togglePause() {
+            gamePaused = !gamePaused;
+            
+            if (gamePaused) {
+                pauseBtn.innerHTML = '<i class="fas fa-play"></i> Reprendre';
+                showToast('Jeu en pause');
+            } else {
+                pauseBtn.innerHTML = '<i class="fas fa-pause"></i> Pause';
+                showToast('Jeu repris');
+            }
+        }
+
+        // Toggle sound
+        function toggleSound() {
+            const icon = soundToggle.querySelector('i');
+            if (icon.classList.contains('fa-volume-up')) {
+                icon.classList.remove('fa-volume-up');
+                icon.classList.add('fa-volume-mute');
+                showToast('Son désactivé');
+            } else {
+                icon.classList.remove('fa-volume-mute');
+                icon.classList.add('fa-volume-up');
+                showToast('Son activé');
+            }
+        }
+
+        // Restart game
+        function restartGame() {
+            if (gameLoopId) clearInterval(gameLoopId);
+            gameOverlay.classList.add('hidden');
+            initializeGame();
+            showToast('Jeu redémarré');
+        }
+
+        // Close game modal
+        function closeGame() {
+            gameModal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = 'auto';
+            
+            if (gameLoopId) {
+                clearInterval(gameLoopId);
+                gameLoopId = null;
+                gameRunning = false;
+            }
+        }
+
+        // Show toast notification
+        function showToast(message) {
+            toastText.textContent = message;
+            
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Show hint
+        function showHint() {
+            if (foundKeys.length < 3) {
+                showToast("Explorez chaque section de la page ! Les clés sont cachées dans des endroits inattendus.");
+            } else if (foundKeys.length < 7) {
+                showToast("Certaines clés nécessitent des interactions spécifiques (cliquer, double-cliquer, etc.)");
+            } else if (foundKeys.length < 10) {
+                showToast("Les dernières clés sont bien cachées. Essayez le mini-jeu et l'énigme du code à 4 chiffres !");
+            } else {
+                showToast("Vous avez toutes les clés ! Maintenant, entrez la séquence secrète : ↑ ↑ ↓ ↓ ← → ← → 7 6");
+            }
+        }
+
+        // Show dump key message
+        function showDumpMessage() {
+            dumpKeyMessage.classList.add('active');
+        }
+
+        // Initialize memory game
+        function initializeMemoryGame() {
+            symbolsGrid.innerHTML = '';
+            
+            for (let i = 0; i < 12; i++) {
+                const symbolBtn = document.createElement('button');
+                symbolBtn.classList.add('symbol-btn');
+                symbolBtn.textContent = symbols[i % symbols.length];
+                symbolBtn.dataset.index = i;
+                symbolBtn.addEventListener('click', () => handleSymbolClick(i));
+                symbolsGrid.appendChild(symbolBtn);
+            }
+            
+            startGameBtn.addEventListener('click', startMemoryGame);
+            resetGameBtn.addEventListener('click', resetMemoryGame);
+        }
+
+        // Start memory game
+        function startMemoryGame() {
+            if (memoryGameActive) return;
+            
+            memoryGameActive = true;
+            memorySequence = [];
+            playerSequence = [];
+            memoryLevel = 1;
+            memoryAttempts = 0;
+            memoryScore = 0;
+            memoryGameWon = false;
+            
+            updateMemoryGameUI();
+            gameStatus.innerHTML = '<i class="fas fa-eye"></i><span>Observez la séquence...</span>';
+            
+            generateSequence();
+            showSequence();
+        }
+
+        // Reset memory game
+        function resetMemoryGame() {
+            memoryGameActive = false;
+            memorySequence = [];
+            playerSequence = [];
+            memoryLevel = 1;
+            memoryAttempts = 0;
+            memoryScore = 0;
+            memoryGameWon = false;
+            
+            updateMemoryGameUI();
+            gameStatus.innerHTML = '<i class="fas fa-hourglass-start"></i><span>Prêt à jouer ! Cliquez sur "Démarrer le Mini-Jeu"</span>';
+            
+            const symbolBtns = document.querySelectorAll('.symbol-btn');
+            symbolBtns.forEach(btn => {
+                btn.classList.remove('active', 'correct', 'incorrect');
+            });
+        }
+
+        // Generate memory sequence
+        function generateSequence() {
+            memorySequence = [];
+            for (let i = 0; i < memoryLevel + 2; i++) {
+                memorySequence.push(Math.floor(Math.random() * 12));
+            }
+        }
+
+        // Show sequence to player
+        function showSequence() {
+            let delay = 0;
+            
+            memorySequence.forEach((symbolIndex, i) => {
+                setTimeout(() => {
+                    const symbolBtn = document.querySelector(`.symbol-btn[data-index="${symbolIndex}"]`);
+                    symbolBtn.classList.add('active');
+                    
+                    setTimeout(() => {
+                        symbolBtn.classList.remove('active');
+                        
+                        if (i === memorySequence.length - 1) {
+                            setTimeout(() => {
+                                gameStatus.innerHTML = '<i class="fas fa-hand-pointer"></i><span>À vous ! Répétez la séquence...</span>';
+                                playerSequence = [];
+                            }, 500);
+                        }
+                    }, 800);
+                }, delay);
+                
+                delay += 1000;
+            });
+        }
+
+        // Handle symbol click in memory game
+        function handleSymbolClick(index) {
+            if (!memoryGameActive || playerSequence.length >= memorySequence.length) return;
+            
+            playerSequence.push(index);
+            const symbolBtn = document.querySelector(`.symbol-btn[data-index="${index}"]`);
+            
+            if (index === memorySequence[playerSequence.length - 1]) {
+                symbolBtn.classList.add('correct');
+                setTimeout(() => symbolBtn.classList.remove('correct'), 300);
+                
+                if (playerSequence.length === memorySequence.length) {
+                    memoryScore += memoryLevel * 10;
+                    memoryAttempts++;
+                    
+                    if (memoryLevel >= 3 && !memoryGameWon) {
+                        memoryGameWon = true;
+                        // Key 6: Win the memory game (second →)
+                        if (!foundKeys.includes('→')) {
+                            const rightKeys = foundKeys.filter(k => k === '→');
+                            if (rightKeys.length < 2) {
+                                findKey('→', null);
+                            }
+                        }
+                        gameStatus.innerHTML = '<i class="fas fa-trophy"></i><span>Félicitations ! Vous avez gagné une clé secrète !</span>';
+                        showToast("Bravo ! Vous avez gagné une clé secrète en complétant le mini-jeu !");
+                        return;
+                    }
+                    
+                    memoryLevel++;
+                    playerSequence = [];
+                    
+                    setTimeout(() => {
+                        generateSequence();
+                        showSequence();
+                        updateMemoryGameUI();
+                    }, 1000);
+                }
+            } else {
+                symbolBtn.classList.add('incorrect');
+                setTimeout(() => symbolBtn.classList.remove('incorrect'), 300);
+                
+                memoryAttempts++;
+                gameStatus.innerHTML = '<i class="fas fa-times"></i><span>Séquence incorrecte ! Essayez encore.</span>';
+                
+                setTimeout(() => {
+                    playerSequence = [];
+                    showSequence();
+                    updateMemoryGameUI();
+                }, 1500);
+            }
+            
+            updateMemoryGameUI();
+        }
+
+        // Update memory game UI
+        function updateMemoryGameUI() {
+            gameLevel.textContent = memoryLevel;
+            gameAttempts.textContent = memoryAttempts;
+            gameScore.textContent = memoryScore;
+        }
+
+        // Initialize easter egg game
+        function initializeEasterEggGame() {
+            const numBtns = document.querySelectorAll('.num-btn:not(.clear):not(.submit)');
+            const clearBtn = document.querySelector('.num-btn.clear');
+            const submitBtn = document.querySelector('.num-btn.submit');
+            
+            numBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (eggCode.length < 4) {
+                        eggCode += btn.getAttribute('data-digit');
+                        updateEggCodeDisplay();
+                    }
+                });
+            });
+            
+            clearBtn.addEventListener('click', () => {
+                eggCode = '';
+                updateEggCodeDisplay();
+            });
+            
+            submitBtn.addEventListener('click', checkEggCode);
+            
+            updateEggCodeDisplay();
+            eggAttemptsDisplay.textContent = eggAttempts;
+        }
+
+        // Update easter egg code display
+        function updateEggCodeDisplay() {
+            eggDigits.forEach((digit, index) => {
+                if (index < eggCode.length) {
+                    digit.textContent = eggCode[index];
+                    digit.classList.add('filled');
+                } else {
+                    digit.textContent = '_';
+                    digit.classList.remove('filled');
+                }
+            });
+        }
+
+        // Check easter egg code
+        function checkEggCode() {
+            if (eggCode.length !== 4) {
+                eggFeedback.textContent = "Le code doit contenir 4 chiffres !";
+                eggFeedback.style.color = '#f59e0b';
+                return;
+            }
+            
+            eggAttempts--;
+            eggAttemptsDisplay.textContent = eggAttempts;
+            
+            if (eggCode === eggCodeCorrect) {
+                eggFeedback.textContent = "Code correct ! Vous avez trouvé une clé secrète !";
+                eggFeedback.style.color = '#10b981';
+                
+                // Key 10: Find the easter egg code (6)
+                if (!foundKeys.includes('6')) {
+                    findKey('6', null);
+                }
+                
+                document.querySelectorAll('.num-btn').forEach(btn => {
+                    btn.disabled = true;
+                    btn.style.opacity = '0.5';
+                });
+            } else {
+                if (eggAttempts <= 0) {
+                    eggFeedback.textContent = "Plus de tentatives ! Le code était 1976 (année de création du Snake).";
+                    eggFeedback.style.color = '#ef4444';
+                    
+                    document.querySelectorAll('.num-btn').forEach(btn => {
+                        btn.disabled = true;
+                        btn.style.opacity = '0.5';
+                    });
+                } else {
+                    eggFeedback.textContent = "Code incorrect. Essayez encore !";
+                    eggFeedback.style.color = '#ef4444';
+                }
+            }
+        }
+    </script>
+</body>
+</html>
